@@ -54,7 +54,7 @@ local function loadSource(relPath)
     if remoteText then
         return remoteText, "github"
     end
-    return nil, "Failed to fetch " .. relPath .. " (check RepoBase or local vxnqr-hub folder)"
+    return nil, "Failed to fetch " .. relPath .. " (check RepoBase or connection)"
 end
 
 local function compileModule(relPath)
@@ -82,94 +82,117 @@ local function boot()
         return
     end
 
-    local intro = IntroMod.Start({
+    local okIntro, intro = pcall(IntroMod.Start, {
         HubName = CONFIG.HubName,
         RepoBase = CONFIG.RepoBase,
         CustomPfp = CONFIG.CustomPfp,
         Icons = Icons,
+        RequireKey = CONFIG.RequireKey,
         FastMode = fast,
     })
+    if not okIntro or type(intro) ~= "table" then
+        warn("[VXNQR HUB] Intro.Start error:", intro)
+        return
+    end
+
+    _G.__VxnqrCleanup = function()
+        pcall(function()
+            intro:Close(true)
+        end)
+    end
+
+    local function stepDelay(sec)
+        if not fast then
+            task.wait(sec)
+        end
+    end
 
     local function runPipeline()
-        intro:SetProgress(0.18, "Loading game router...")
-        local Registry, regErr = compileModule("core/registry.luau")
-        if not Registry then
-            intro:ShowError(regErr, runPipeline)
-            return
-        end
+        local okPipe, pipeErr = pcall(function()
+            intro:SetProgress(0.16, "Loading game router...")
+            local Registry, regErr = compileModule("core/registry.luau")
+            if not Registry then
+                intro:ShowError(regErr, runPipeline)
+                return
+            end
+            stepDelay(0.18)
 
-        intro:SetProgress(0.38, "Detecting current experience...")
-        local route = Registry.Detect()
-        local modeLabel = if route.Kind == "Dedicated"
-            then (route.ExperienceName .. " (Dedicated)")
-            else (route.ExperienceName .. " (Universal)")
-        intro:SetGameText(modeLabel)
-        if not fast then task.wait(0.28) end
+            intro:SetProgress(0.36, "Detecting current experience...")
+            local route = Registry.Detect()
+            local modeLabel = if route.Kind == "Dedicated"
+                then (route.ExperienceName .. " • Dedicated")
+                else (route.ExperienceName .. " • Universal")
+            intro:SetGameText(modeLabel)
+            stepDelay(0.28)
 
-        -- Phase 2 key check hook (disabled while CONFIG.RequireKey == false)
-        if CONFIG.RequireKey then
-            intro:SetProgress(0.52, "Checking key authorization...")
-            local KeySys, keyErr = compileModule("core/keysystem.luau")
-            if KeySys and type(KeySys.Verify) == "function" then
-                local verified = KeySys.Verify(CONFIG, intro)
-                if not verified then
-                    intro:ShowError("Key verification cancelled or invalid", runPipeline)
+            -- Phase 2 key check hook (disabled while CONFIG.RequireKey == false)
+            if CONFIG.RequireKey then
+                intro:SetProgress(0.52, "Checking key authorization...")
+                local KeySys, keyErr = compileModule("core/keysystem.luau")
+                if KeySys and type(KeySys.Verify) == "function" then
+                    local verified = KeySys.Verify(CONFIG, intro)
+                    if not verified then
+                        intro:ShowError("Key verification cancelled or invalid", runPipeline)
+                        return
+                    end
+                elseif keyErr then
+                    intro:ShowError(keyErr, runPipeline)
                     return
                 end
-            elseif keyErr then
-                intro:ShowError(keyErr, runPipeline)
+            end
+
+            intro:SetProgress(0.66, "Initializing frosted glass UI...")
+            local UILib, uiErr = compileModule("core/ui.luau")
+            if not UILib then
+                intro:ShowError(uiErr, runPipeline)
                 return
             end
-        end
+            stepDelay(0.18)
 
-        intro:SetProgress(0.66, "Initializing VXNQR custom UI...")
-        local UILib, uiErr = compileModule("core/ui.luau")
-        if not UILib then
-            intro:ShowError(uiErr, runPipeline)
-            return
-        end
-
-        intro:SetProgress(0.84, "Loading module: " .. route.Name .. "...")
-        local modSrc, fetchErr = loadSource(route.File)
-        if not modSrc then
-            if route.Kind == "Dedicated" then
-                -- Safe fallback to Universal if dedicated script fails to load
-                intro:SetProgress(0.86, "Dedicated script missing, loading Universal...")
-                modSrc, fetchErr = loadSource(Registry.UniversalFile)
-                if modSrc then
-                    route.Kind = "Universal"
-                    route.File = Registry.UniversalFile
-                    route.Name = "Universal"
+            intro:SetProgress(0.84, "Loading " .. route.Name .. " module...")
+            local modSrc, fetchErr = loadSource(route.File)
+            if not modSrc then
+                if route.Kind == "Dedicated" then
+                    intro:SetProgress(0.86, "Dedicated script missing, loading Universal...")
+                    modSrc, fetchErr = loadSource(Registry.UniversalFile)
+                    if modSrc then
+                        route.Kind = "Universal"
+                        route.File = Registry.UniversalFile
+                        route.Name = "Universal"
+                    end
+                end
+                if not modSrc then
+                    intro:ShowError(fetchErr, runPipeline)
+                    return
                 end
             end
-            if not modSrc then
-                intro:ShowError(fetchErr, runPipeline)
+
+            local launchFn, modCompileErr = loadstring(modSrc, "=" .. route.File)
+            if type(launchFn) ~= "function" then
+                intro:ShowError("Compile error in " .. route.File .. ": " .. tostring(modCompileErr), runPipeline)
                 return
             end
-        end
 
-        local launchFn, modCompileErr = loadstring(modSrc, "=" .. route.File)
-        if type(launchFn) ~= "function" then
-            intro:ShowError("Compile error in " .. route.File .. ": " .. tostring(modCompileErr), runPipeline)
-            return
-        end
+            intro:SetProgress(1.0, "Launching " .. CONFIG.HubName .. "...")
+            stepDelay(0.26)
+            _G.__VxnqrBootedBefore = true
+            intro:Close(fast)
 
-        intro:SetProgress(1.0, "Launching " .. CONFIG.HubName .. "...")
-        if not fast then task.wait(0.22) end
-        _G.__VxnqrBootedBefore = true
-        intro:Close(fast)
-
-        local okRun, runErr = pcall(launchFn, {
-            Config = CONFIG,
-            UI = UILib,
-            Icons = Icons,
-            Registry = Registry,
-            Route = route,
-            LoadSource = loadSource,
-            CompileModule = compileModule,
-        })
-        if not okRun then
-            warn("[VXNQR HUB] Module runtime error:", runErr)
+            local okRun, runErr = pcall(launchFn, {
+                Config = CONFIG,
+                UI = UILib,
+                Icons = Icons,
+                Registry = Registry,
+                Route = route,
+                LoadSource = loadSource,
+                CompileModule = compileModule,
+            })
+            if not okRun then
+                warn("[VXNQR HUB] Module runtime error:", runErr)
+            end
+        end)
+        if not okPipe then
+            intro:ShowError("Boot error: " .. tostring(pipeErr), runPipeline)
         end
     end
 

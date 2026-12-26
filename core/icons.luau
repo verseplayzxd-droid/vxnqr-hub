@@ -1,9 +1,10 @@
 --[[
     VXNQR HUB - Custom Icon & Avatar Resolver
     Priority order:
-      1) Local / Repo custom PNG via getcustomasset (cached under VXNQRHub/assets)
-      2) Lucide vector spritesheet (in-memory only, never written to disk)
-      3) Clean procedural geometric badge fallback
+      1) Validated local / repo custom PNG/JPG via getcustomasset (cached under VXNQRHub/assets)
+      2) Instant rbxthumb:// headshot fallback while async custom PFP loads
+      3) Lucide vector spritesheet (in-memory only, never written to disk)
+      4) Clean geometric badge fallback
 ]]
 
 local Players = game:GetService("Players")
@@ -36,6 +37,16 @@ local function getHttpFetcher()
         or (type(http_request) == "function" and http_request)
         or (syn and type(syn.request) == "function" and syn.request)
     return req
+end
+
+local function isValidImageBytes(bytes)
+    if type(bytes) ~= "string" or #bytes < 64 then
+        return false
+    end
+    -- PNG (\137PNG) or JPEG (\255\216\255)
+    local h4 = string.sub(bytes, 1, 4)
+    local h3 = string.sub(bytes, 1, 3)
+    return h4 == "\137PNG" or h3 == "\255\216\255"
 end
 
 function Icons.HttpGetBytes(url, minBytes)
@@ -76,6 +87,14 @@ local function ensureDir(path)
     return isfolder(path)
 end
 
+function Icons.InstantAvatarFallback()
+    local lp = Players.LocalPlayer
+    if lp and lp.UserId > 0 then
+        return "rbxthumb://type=AvatarHeadShot&id=" .. tostring(lp.UserId) .. "&w=150&h=150"
+    end
+    return ""
+end
+
 function Icons.LoadCustomImage(relPath, repoBase)
     if type(relPath) ~= "string" or relPath == "" then
         return nil
@@ -99,10 +118,19 @@ function Icons.LoadCustomImage(relPath, repoBase)
     if type(isfile) == "function" then
         for _, p in ipairs(candidates) do
             if isfile(p) then
-                local ok, id = pcall(assetFn, p)
-                if ok and type(id) == "string" and id ~= "" then
-                    _assetCache[cacheKey] = id
-                    return id
+                local validLocal = true
+                if type(readfile) == "function" then
+                    local okR, raw = pcall(readfile, p)
+                    if okR and not isValidImageBytes(raw) then
+                        validLocal = false
+                    end
+                end
+                if validLocal then
+                    local ok, id = pcall(assetFn, p)
+                    if ok and type(id) == "string" and id ~= "" then
+                        _assetCache[cacheKey] = id
+                        return id
+                    end
                 end
             end
         end
@@ -116,7 +144,7 @@ function Icons.LoadCustomImage(relPath, repoBase)
         end
         local url = string.gsub(repoBase, "/+$", "") .. "/" .. relPath
         local bytes = Icons.HttpGetBytes(url, 64)
-        if bytes then
+        if isValidImageBytes(bytes) then
             local okW = pcall(writefile, savePath, bytes)
             if okW and isfile(savePath) then
                 local okA, id = pcall(assetFn, savePath)
@@ -146,7 +174,7 @@ function Icons.ResolveAvatar(customRelPath, repoBase)
             return url, false
         end
     end
-    return "", false
+    return Icons.InstantAvatarFallback(), false
 end
 
 function Icons.EnsurePackAsync()
@@ -193,7 +221,7 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    -- 2) Custom local/repo PNG icon if user provides assets/icons/<name>.png
+    -- 2) Custom local/repo PNG icon if provided under assets/icons/<name>.png
     local customPng = Icons.LoadCustomImage("assets/icons/" .. iconName .. ".png", repoBase)
     if customPng then
         targetImage.Image = customPng

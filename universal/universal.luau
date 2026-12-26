@@ -814,7 +814,7 @@ do
                                     txt.Name = "Label"
                                     txt.Size = UDim2.fromScale(1, 1)
                                     txt.BackgroundTransparency = 1
-                                    txt.Font = Enum.Font.BuilderSansSemiBold
+                                    txt.Font = Enum.Font.BuilderSansMedium
                                     txt.TextSize = 12
                                     txt.TextColor3 = Color3.fromRGB(241, 245, 249)
                                     txt.Parent = bb
