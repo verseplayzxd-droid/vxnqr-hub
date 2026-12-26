@@ -1,20 +1,59 @@
 --[[
-    VXNQR HUB - Custom Icon, Logo, Player Avatar & Game Icon Resolver
-    Priority order:
-      1) Validated local / repo custom PNG/JPG via getcustomasset (cached under VXNQRHub/assets)
-      2) Separate Player Avatar (Roblox HeadShot) vs Hub Brand Logo (Anime PFP)
-      3) Live Game Icon thumbnail via rbxthumb://
-      4) Lucide vector spritesheet (in-memory only, never written to disk)
+    VXNQR HUB V3 - Custom Generated Icon Atlas, Logo & Avatar Resolver
+    Uses a single bundled 512x192 RGBA PNG atlas (assets/vxnqr_icons.png, 8x3 grid of 64x64 icons)
+    preloaded once during boot — zero per-icon HTTP requests and zero 404 UI stalls.
 ]]
 
 local Players = game:GetService("Players")
 
 local Icons = {}
-local _lucidePack = nil
-local _lucideAttempted = false
 local _assetCache = {}
+local _atlasAssetId = nil
+local _atlasAttempted = false
 
-local LUCIDE_URL = "https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"
+local CELL_PX = 64
+local ATLAS_PATH = "assets/vxnqr_icons.png"
+
+local ATLAS_MAP = {
+    -- Row 0: Navigation & Brand
+    crosshair = { 0, 0 },
+    snipe = { 0, 0 },
+    warehouse = { 1, 0 },
+    farm = { 1, 0 },
+    zap = { 2, 0 },
+    train = { 2, 0 },
+    sparkles = { 3, 0 },
+    events = { 3, 0 },
+    eye = { 4, 0 },
+    visuals = { 4, 0 },
+    settings = { 5, 0 },
+    compass = { 6, 0 },
+    universal = { 6, 0 },
+    user = { 7, 0 },
+    players = { 7, 0 },
+    -- Row 1: UI Chrome & Actions
+    search = { 0, 1 },
+    layers = { 1, 1 },
+    glass = { 1, 1 },
+    minus = { 2, 1 },
+    x = { 3, 1 },
+    close = { 3, 1 },
+    ["chevron-down"] = { 4, 1 },
+    ["chevron-right"] = { 5, 1 },
+    shield = { 6, 1 },
+    check = { 7, 1 },
+    -- Row 2: Utility & Telemetry
+    server = { 0, 2 },
+    sliders = { 1, 2 },
+    key = { 2, 2 },
+    target = { 3, 2 },
+    activity = { 4, 2 },
+    flame = { 5, 2 },
+    refresh = { 6, 2 },
+    ["refresh-cw"] = { 6, 2 },
+    crown = { 7, 2 },
+}
+
 local SAFE_PLACEHOLDER_GLYPHS = {
     crosshair = "+",
     warehouse = "H",
@@ -28,13 +67,14 @@ local SAFE_PLACEHOLDER_GLYPHS = {
     user = "U",
     sliders = "=",
     key = "K",
-    loader = "~",
-    check = "/",
     search = "?",
     layers = "#",
-    activity = "~",
+    minus = "-",
+    x = "x",
+    check = "/",
     target = "+",
-    ["rotate-ccw"] = "R",
+    ["chevron-down"] = "v",
+    ["chevron-right"] = ">",
 }
 
 local function getHttpFetcher()
@@ -176,6 +216,18 @@ function Icons.LoadCustomImage(relPath, repoBase)
     return nil
 end
 
+function Icons.PreloadAtlas(repoBase)
+    if _atlasAssetId then
+        return _atlasAssetId
+    end
+    if _atlasAttempted then
+        return nil
+    end
+    _atlasAttempted = true
+    _atlasAssetId = Icons.LoadCustomImage(ATLAS_PATH, repoBase)
+    return _atlasAssetId
+end
+
 function Icons.ResolveHubLogo(customRelPath, repoBase)
     local custom = Icons.LoadCustomImage(customRelPath or "assets/vxnqr_pfp.png", repoBase)
     if custom then
@@ -205,31 +257,7 @@ function Icons.ResolveAvatar(customRelPath, repoBase)
     return Icons.ResolvePlayerAvatar(), false
 end
 
-function Icons.EnsurePackAsync()
-    if _lucideAttempted then
-        return _lucidePack
-    end
-    _lucideAttempted = true
-    local src = Icons.HttpGetBytes(LUCIDE_URL, 200)
-    if not src then
-        return nil
-    end
-    local fn = loadstring(src)
-    if type(fn) ~= "function" then
-        return nil
-    end
-    local ok, mod = pcall(fn)
-    if ok and type(mod) == "table" and type(mod.Icon) == "function" then
-        pcall(function()
-            if type(mod.SetIconsType) == "function" then
-                mod.SetIconsType("lucide")
-            end
-        end)
-        _lucidePack = mod
-    end
-    return _lucidePack
-end
-
+-- Applies a pre-rendered custom VXNQR atlas icon instantly (0 network stalls!)
 function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
     if typeof(targetImage) ~= "Instance" or not targetImage:IsA("ImageLabel") then
         return
@@ -247,44 +275,21 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    local customPng = Icons.LoadCustomImage("assets/icons/" .. iconName .. ".png", repoBase)
-    if customPng then
-        targetImage.Image = customPng
-        targetImage.ImageRectOffset = Vector2.zero
-        targetImage.ImageRectSize = Vector2.zero
+    local coords = ATLAS_MAP[iconName]
+    local atlasId = _atlasAssetId or (if not _atlasAttempted then Icons.PreloadAtlas(repoBase) else nil)
+    if coords and type(atlasId) == "string" and atlasId ~= "" then
+        targetImage.Image = atlasId
+        targetImage.ImageRectSize = Vector2.new(CELL_PX, CELL_PX)
+        targetImage.ImageRectOffset = Vector2.new(coords[1] * CELL_PX, coords[2] * CELL_PX)
         targetImage.Visible = true
+        local gf = targetImage:FindFirstChild("_GlyphFallback")
+        if gf then
+            gf:Destroy()
+        end
         return
     end
 
-    local function tryBindLucide()
-        if not _lucidePack then
-            return false
-        end
-        local ok, data = pcall(_lucidePack.Icon, iconName, "lucide")
-        if not (ok and type(data) == "table" and data[1]) then
-            return false
-        end
-        local img = tostring(data[1])
-        local meta = data[2]
-        if not targetImage.Parent then
-            return false
-        end
-        targetImage.Image = img
-        if type(meta) == "table" then
-            targetImage.ImageRectSize = meta.ImageRectSize or Vector2.zero
-            targetImage.ImageRectOffset = meta.ImageRectPosition or Vector2.zero
-        else
-            targetImage.ImageRectSize = Vector2.zero
-            targetImage.ImageRectOffset = Vector2.zero
-        end
-        targetImage.Visible = true
-        return true
-    end
-
-    if tryBindLucide() then
-        return
-    end
-
+    -- Fallback geometric glyph if executor has no getcustomasset
     targetImage.Image = ""
     local existingGlyph = targetImage:FindFirstChild("_GlyphFallback")
     if not existingGlyph then
@@ -295,20 +300,10 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         g.Font = Enum.Font.BuilderSansBold
         g.TextSize = 11
         g.TextColor3 = fallbackColor or targetImage.ImageColor3
-        g.TextTransparency = 0.15
+        g.TextTransparency = 0.12
         g.Text = SAFE_PLACEHOLDER_GLYPHS[iconName] or string.upper(string.sub(iconName, 1, 1))
         g.Parent = targetImage
     end
-
-    task.spawn(function()
-        Icons.EnsurePackAsync()
-        if targetImage.Parent and tryBindLucide() then
-            local gf = targetImage:FindFirstChild("_GlyphFallback")
-            if gf then
-                gf:Destroy()
-            end
-        end
-    end)
 end
 
 return Icons

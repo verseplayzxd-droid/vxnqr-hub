@@ -580,9 +580,9 @@ State = {
     HideOtherPets = false,
     AntiStaffEnabled = false,
     AntiStaffAction = "Warn + Pause Auto",
-    UiTheme = "GlassCyan",
+    UiTheme = "Aurora",
     UiTransparent = true,
-    UiOpacity = 84,
+    UiOpacity = 94,
     ToggleKey = "RightShift",
 }
 
@@ -867,6 +867,10 @@ if not UILib then
     return
 end
 
+if IconsMod and type(IconsMod.PreloadAtlas) == "function" then
+    pcall(IconsMod.PreloadAtlas, ConfigMeta.RepoBase or "")
+end
+
 local Window = UILib.CreateWindow({
     Title = ConfigMeta.HubName or "VXNQR HUB",
     Author = ExperienceName,
@@ -875,6 +879,7 @@ local Window = UILib.CreateWindow({
     Theme = State.UiTheme,
     Transparent = State.UiTransparent,
     Opacity = State.UiOpacity,
+    DeferShow = true,
     CustomPfp = ConfigMeta.CustomPfp or "assets/vxnqr_pfp.png",
     RepoBase = ConfigMeta.RepoBase or "",
     Icons = IconsMod,
@@ -2440,7 +2445,7 @@ UI.HidePets = sec:Toggle({
 sec = colR:Section({ Title = "Glass UI, Protection & Server", Opened = true })
 UI.Theme = sec:Dropdown({
     Title = "Theme",
-    Values = { "GlassCyan", "Carbon", "Midnight", "Violet", "Rose", "Emerald" },
+    Values = { "Aurora", "CrimsonNoir", "CyberCobalt", "SakuraPlum", "JadeForest", "AmethystDusk" },
     Value = State.UiTheme,
     Callback = function(v)
         State.UiTheme = v
@@ -2731,8 +2736,20 @@ local function applyLoadedConfig(data)
     if data.HideOtherPets ~= nil then UI.HidePets:Set(data.HideOtherPets) end
     if data.AntiStaffEnabled ~= nil then UI.AntiStaff:Set(data.AntiStaffEnabled) end
     if data.AntiStaffAction then UI.AntiStaffAction:Select(data.AntiStaffAction) end
-    if data.UiTheme then UI.Theme:Select(data.UiTheme) end
-    if data.UiOpacity then UI.UiOpacity:Set(math.clamp(tonumber(data.UiOpacity) or 84, 40, 100)) end
+    if data.UiTheme then
+        local aliasMap = {
+            GlassCyan = "Aurora",
+            Sky = "Aurora",
+            Carbon = "CrimsonNoir",
+            Midnight = "CyberCobalt",
+            Dark = "CyberCobalt",
+            Rose = "SakuraPlum",
+            Emerald = "JadeForest",
+            Violet = "AmethystDusk",
+        }
+        UI.Theme:Select(aliasMap[data.UiTheme] or data.UiTheme)
+    end
+    if data.UiOpacity then UI.UiOpacity:Set(math.clamp(tonumber(data.UiOpacity) or 94, 40, 100)) end
     if data.UiTransparent ~= nil then UI.UiTransparent:Set(data.UiTransparent) end
     if data.ToggleKey then UI.ToggleKey:Set(data.ToggleKey) end
     applyGlassVisibility()
@@ -3763,11 +3780,19 @@ pcall(function() Window:SetToTheCenter() end)
 -- Auto-load saved v2 config quietly if present, then ensure all dropdown popups stay closed
 loadConfig(true)
 applyGlassVisibility()
-task.defer(function()
+
+local function revealHub()
     pcall(function() Window:SelectTab(1) end)
     for _, dd in pairs(Window.OpenDropdowns or {}) do
         if dd and dd.Close then
             pcall(dd.Close, dd)
         end
     end
-end)
+    pcall(function() Window:Reveal() end)
+end
+
+if type(LoaderCtx) == "table" and type(LoaderCtx.OnReady) == "function" then
+    LoaderCtx.OnReady(revealHub)
+else
+    task.defer(revealHub)
+end

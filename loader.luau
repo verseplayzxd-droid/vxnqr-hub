@@ -1,8 +1,7 @@
 --[[
-    VXNQR HUB - Universal Auto-Detect Loader (Phase 1 Keyless / Key-Ready)
-    Supports both:
-      1) Local workspace execution (vxnqr-hub/<path>) for offline testing
-      2) GitHub raw hosting via CONFIG.RepoBase for single-line loadstring
+    VXNQR HUB V3 - Preloaded Atomic-Reveal Loader
+    Downloads the custom PNG icon atlas + modules cleanly during the splash screen,
+    builds the main UI completely hidden in one pass, and reveals it zero-flicker at 100%.
 ]]
 
 if _G.__VxnqrCleanup then
@@ -13,7 +12,7 @@ local CONFIG = {
     HubName = "VXNQR HUB",
     RepoBase = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main",
     CustomPfp = "assets/vxnqr_pfp.png",
-    RequireKey = false, -- Phase 2: turn true once Universal + Per-Game scripts are finalized
+    RequireKey = false, -- Phase 2 hook
 }
 
 local function httpFetchText(url)
@@ -54,7 +53,7 @@ local function loadSource(relPath)
     if remoteText then
         return remoteText, "github"
     end
-    return nil, "Failed to fetch " .. relPath .. " (check RepoBase or connection)"
+    return nil, "Failed to fetch " .. relPath .. " (check connection)"
 end
 
 local function compileModule(relPath)
@@ -96,15 +95,11 @@ local function boot()
     end
 
     _G.__VxnqrCleanup = function()
-        pcall(function()
-            intro:Close(true)
-        end)
+        pcall(function() intro:Close(true) end)
     end
 
     local function stepDelay(sec)
-        if not fast then
-            task.wait(sec)
-        end
+        if not fast then task.wait(sec) end
     end
 
     local function runPipeline()
@@ -115,20 +110,25 @@ local function boot()
                 intro:ShowError(regErr, runPipeline)
                 return
             end
-            stepDelay(0.18)
+            stepDelay(0.16)
 
-            intro:SetProgress(0.36, "Detecting current experience...")
+            intro:SetProgress(0.36, "Detecting experience...")
             local route = Registry.Detect()
             intro:SetGameText(route.ExperienceName, route.Kind)
-            stepDelay(0.28)
+            stepDelay(0.20)
 
-            -- Phase 2 key check hook (disabled while CONFIG.RequireKey == false)
+            -- Preload custom PNG icon atlas ONCE before building any UI widgets
+            intro:SetProgress(0.58, "Caching custom icon pack...")
+            if Icons and type(Icons.PreloadAtlas) == "function" then
+                pcall(Icons.PreloadAtlas, CONFIG.RepoBase)
+            end
+
+            -- Phase 2 key check hook
             if CONFIG.RequireKey then
-                intro:SetProgress(0.52, "Checking key authorization...")
+                intro:SetProgress(0.66, "Verifying key access...")
                 local KeySys, keyErr = compileModule("core/keysystem.luau")
                 if KeySys and type(KeySys.Verify) == "function" then
-                    local verified = KeySys.Verify(CONFIG, intro)
-                    if not verified then
+                    if not KeySys.Verify(CONFIG, intro) then
                         intro:ShowError("Key verification cancelled or invalid", runPipeline)
                         return
                     end
@@ -138,19 +138,18 @@ local function boot()
                 end
             end
 
-            intro:SetProgress(0.66, "Initializing frosted glass UI...")
+            intro:SetProgress(0.76, "Preparing VXNQR interface...")
             local UILib, uiErr = compileModule("core/ui.luau")
             if not UILib then
                 intro:ShowError(uiErr, runPipeline)
                 return
             end
-            stepDelay(0.18)
 
-            intro:SetProgress(0.84, "Loading " .. route.Name .. " module...")
+            intro:SetProgress(0.90, "Building " .. route.Name .. " workspace...")
             local modSrc, fetchErr = loadSource(route.File)
             if not modSrc then
                 if route.Kind == "Dedicated" then
-                    intro:SetProgress(0.86, "Dedicated script missing, loading Universal...")
+                    intro:SetProgress(0.92, "Fallback to Universal workspace...")
                     modSrc, fetchErr = loadSource(Registry.UniversalFile)
                     if modSrc then
                         route.Kind = "Universal"
@@ -170,10 +169,19 @@ local function boot()
                 return
             end
 
-            intro:SetProgress(1.0, "Launching " .. CONFIG.HubName .. "...")
-            stepDelay(0.26)
-            _G.__VxnqrBootedBefore = true
-            intro:Close(fast)
+            -- Handshake: launch module synchronously builds hidden UI first, THEN closes intro + reveals cleanly
+            local revealed = false
+            local function finishBootAndReveal(revealFn)
+                if revealed then return end
+                revealed = true
+                intro:SetProgress(1.0, "Ready")
+                stepDelay(0.14)
+                _G.__VxnqrBootedBefore = true
+                intro:Close(fast)
+                if type(revealFn) == "function" then
+                    pcall(revealFn)
+                end
+            end
 
             local okRun, runErr = pcall(launchFn, {
                 Config = CONFIG,
@@ -181,12 +189,16 @@ local function boot()
                 Icons = Icons,
                 Registry = Registry,
                 Route = route,
+                DeferShow = true,
+                OnReady = finishBootAndReveal,
                 LoadSource = loadSource,
                 CompileModule = compileModule,
             })
             if not okRun then
-                warn("[VXNQR HUB] Module runtime error:", runErr)
+                intro:ShowError("Module error: " .. tostring(runErr), runPipeline)
+                return
             end
+            finishBootAndReveal(nil)
         end)
         if not okPipe then
             intro:ShowError("Boot error: " .. tostring(pipeErr), runPipeline)

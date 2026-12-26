@@ -150,9 +150,9 @@ local State = {
     AntiAfk = true,
     AntiStaffEnabled = false,
     AntiStaffAction = "Warn + Pause Auto",
-    UiTheme = "GlassCyan",
+    UiTheme = "Aurora",
     UiTransparent = true,
-    UiOpacity = 86,
+    UiOpacity = 94,
     ToggleKey = "RightShift",
 }
 
@@ -264,6 +264,10 @@ EspGui.ResetOnSpawn = false
 EspGui.IgnoreGuiInset = true
 EspGui.Parent = (type(gethui) == "function" and gethui()) or game:GetService("CoreGui")
 
+if IconsMod and type(IconsMod.PreloadAtlas) == "function" then
+    pcall(IconsMod.PreloadAtlas, ConfigMeta.RepoBase or "")
+end
+
 local Window = UILib.CreateWindow({
     Title = ConfigMeta.HubName or "VXNQR HUB",
     Author = ExperienceName,
@@ -272,6 +276,7 @@ local Window = UILib.CreateWindow({
     Theme = State.UiTheme,
     Transparent = State.UiTransparent,
     Opacity = State.UiOpacity,
+    DeferShow = true,
     CustomPfp = ConfigMeta.CustomPfp,
     RepoBase = ConfigMeta.RepoBase,
     Icons = IconsMod,
@@ -577,7 +582,7 @@ do
     sec = colR:Section({ Title = "Interface & Config", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
-        Values = { "GlassCyan", "Carbon", "Midnight", "Violet", "Rose", "Emerald" },
+        Values = { "Aurora", "CrimsonNoir", "CyberCobalt", "SakuraPlum", "JadeForest", "AmethystDusk" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })
@@ -672,6 +677,19 @@ do
         local ok2, d = ok and pcall(HttpService.JSONDecode, HttpService, raw)
         if ok2 and type(d) == "table" then applyData(d) end
     end
+end
+
+local function revealHub()
+    pcall(function() Window:SelectTab(1) end)
+    for _, dd in pairs(Window.OpenDropdowns or {}) do
+        if dd and dd.Close then pcall(dd.Close, dd) end
+    end
+    pcall(function() Window:Reveal() end)
+end
+if type(ctx) == "table" and type(ctx.OnReady) == "function" then
+    ctx.OnReady(revealHub)
+else
+    task.defer(revealHub)
 end
 
 -- Runtime Listeners (tracked cleanly)
