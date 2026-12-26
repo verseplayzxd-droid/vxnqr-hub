@@ -1,0 +1,100 @@
+--[[
+    VXNQR HUB - Automatic Game Detection & Router
+    Checks PlaceId first, then GameId (UniverseId) so lobby + sub-places map cleanly.
+    Any unrecognized game safely routes to universal/universal.luau.
+]]
+
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local Registry = {}
+
+Registry.Games = {
+    {
+        Key = "snipe_for_animals",
+        Name = "Snipe For Animals",
+        File = "games/snipe_for_animals.luau",
+        PlaceIds = { 134649509355224 },
+        GameIds = { 10776692342 },
+    },
+    -- Add future per-game scripts here, e.g.:
+    -- {
+    --     Key = "rivals",
+    --     Name = "RIVALS",
+    --     File = "games/rivals.luau",
+    --     PlaceIds = { ... },
+    --     GameIds = { ... },
+    -- },
+}
+
+Registry.UniversalFile = "universal/universal.luau"
+
+local function containsId(list, target)
+    if type(list) ~= "table" then
+        return false
+    end
+    for _, v in ipairs(list) do
+        if v == target then
+            return true
+        end
+    end
+    return false
+end
+
+function Registry.GetExperienceName(fallbackName)
+    local ok, info = pcall(function()
+        if type(MarketplaceService.GetProductInfoAsync) == "function" then
+            return MarketplaceService:GetProductInfoAsync(game.PlaceId)
+        end
+        return MarketplaceService:GetProductInfo(game.PlaceId)
+    end)
+    if ok and type(info) == "table" and type(info.Name) == "string" and info.Name ~= "" then
+        return info.Name
+    end
+    return fallbackName or "Roblox Experience"
+end
+
+function Registry.Detect()
+    local pid = game.PlaceId
+    local gid = game.GameId
+
+    local matched = nil
+    for _, entry in ipairs(Registry.Games) do
+        if containsId(entry.PlaceIds, pid) then
+            matched = entry
+            break
+        end
+    end
+    if not matched then
+        for _, entry in ipairs(Registry.Games) do
+            if containsId(entry.GameIds, gid) then
+                matched = entry
+                break
+            end
+        end
+    end
+
+    local expName = Registry.GetExperienceName(matched and matched.Name or nil)
+    if matched then
+        return {
+            Kind = "Dedicated",
+            Key = matched.Key,
+            Name = matched.Name,
+            ExperienceName = expName,
+            File = matched.File,
+            PlaceId = pid,
+            GameId = gid,
+        }
+    end
+
+    return {
+        Kind = "Universal",
+        Key = "universal",
+        Name = "Universal",
+        ExperienceName = expName,
+        File = Registry.UniversalFile,
+        PlaceId = pid,
+        GameId = gid,
+    }
+end
+
+return Registry
