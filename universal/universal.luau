@@ -150,9 +150,9 @@ local State = {
     AntiAfk = true,
     AntiStaffEnabled = false,
     AntiStaffAction = "Warn + Pause Auto",
-    UiTheme = "Aurora",
+    UiTheme = "Obsidian",
     UiTransparent = true,
-    UiOpacity = 94,
+    UiOpacity = 96,
     ToggleKey = "RightShift",
 }
 
@@ -365,10 +365,10 @@ local KpiVisuals = nil
 do
     local tab = Window:Tab({ Title = "Visuals", Icon = "eye", Category = "Core" })
     KpiVisuals = tab:Stats({
-        { Key = "Game", Label = "EXPERIENCE", Value = ExperienceName, Sub = "Universal Mode", Color = "Accent" },
-        { Key = "Players", Label = "PLAYERS", Value = tostring(#Players:GetPlayers()), Sub = "Live in server" },
-        { Key = "Fov", Label = "CAMERA FOV", Value = tostring(math.round(DefaultFov)), Sub = "Default zoom" },
-        { Key = "State", Label = "STATUS", Value = "Ready", Sub = "No dedicated module", Color = "Success" },
+        { Key = "Game", Label = "Experience", Value = ExperienceName, Sub = "Universal Mode" },
+        { Key = "Players", Label = "Players", Value = tostring(#Players:GetPlayers()), Sub = "Live in server" },
+        { Key = "Fov", Label = "Camera FOV", Value = tostring(math.round(DefaultFov)), Sub = "Default zoom" },
+        { Key = "State", Label = "Status", Value = "Ready", Sub = "No dedicated module", Color = "Success" },
     })
     local colL, colR = tab:Columns(2)
     local sec = colL:Section({ Title = "Player ESP", Opened = true })
@@ -582,7 +582,7 @@ do
     sec = colR:Section({ Title = "Interface & Config", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
-        Values = { "Aurora", "CrimsonNoir", "CyberCobalt", "SakuraPlum", "JadeForest", "AmethystDusk" },
+        Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })

@@ -580,9 +580,9 @@ State = {
     HideOtherPets = false,
     AntiStaffEnabled = false,
     AntiStaffAction = "Warn + Pause Auto",
-    UiTheme = "Aurora",
+    UiTheme = "Obsidian",
     UiTransparent = true,
-    UiOpacity = 94,
+    UiOpacity = 96,
     ToggleKey = "RightShift",
 }
 
@@ -1444,10 +1444,10 @@ local UI = {}
 do
 local tab = Window:Tab({ Title = "Snipe", Icon = "crosshair", Category = "Automation" })
 UI.KpiSnipe = tab:Stats({
-    { Key = "Reach", Label = "GUN REACH", Value = "0 studs", Sub = "Stage 1", Color = "Accent" },
-    { Key = "Catches", Label = "CATCHES", Value = "0", Sub = "Lucky: 0", Color = "Success" },
-    { Key = "Best", Label = "BEST CATCH", Value = "None", Sub = "Session high" },
-    { Key = "State", Label = "SHOT STATE", Value = "Ready", Sub = "Idle", Color = "Accent" },
+    { Key = "Reach", Label = "Gun reach", Value = "0 studs", Sub = "Stage 1" },
+    { Key = "Catches", Label = "Catches", Value = "0", Sub = "Lucky: 0" },
+    { Key = "Best", Label = "Best catch", Value = "None", Sub = "Session high" },
+    { Key = "State", Label = "Shot state", Value = "Ready", Sub = "Idle", Color = "Accent" },
 })
 local colL, colR = tab:Columns(2)
 
@@ -1709,10 +1709,10 @@ end
 do
 local tab = Window:Tab({ Title = "Farm", Icon = "warehouse", Category = "Automation" })
 UI.KpiFarm = tab:Stats({
-    { Key = "Slots", Label = "EQUIPPED", Value = "0/8", Sub = "Active slots" },
-    { Key = "Income", Label = "INCOME", Value = "$0/s", Sub = "Pet earnings", Color = "Success" },
-    { Key = "Pen", Label = "PEN LEVEL", Value = "Lv 1", Sub = "Plot tier" },
-    { Key = "Next", Label = "NEXT UPGRADE", Value = "$0", Sub = "Pen cost", Color = "Accent" },
+    { Key = "Slots", Label = "Equipped", Value = "0/8", Sub = "Active slots" },
+    { Key = "Income", Label = "Income", Value = "$0/s", Sub = "Pet earnings", Color = "Success" },
+    { Key = "Pen", Label = "Pen level", Value = "Lv 1", Sub = "Plot tier" },
+    { Key = "Next", Label = "Next upgrade", Value = "$0", Sub = "Pen cost" },
 })
 local colL, colR = tab:Columns(2)
 
@@ -1829,10 +1829,10 @@ end
 do
 local tab = Window:Tab({ Title = "Train", Icon = "zap", Category = "Automation" })
 UI.KpiTrain = tab:Stats({
-    { Key = "Target", Label = "AFK TARGET", Value = "Lv 1", Sub = "Next: $0" },
-    { Key = "Scope", Label = "SCOPE PTS", Value = "0", Sub = "Training score", Color = "Accent" },
-    { Key = "Gun", Label = "EQUIPPED GUN", Value = "Sidekick", Sub = "Weapon tier" },
-    { Key = "Index", Label = "ANIMAL INDEX", Value = "0/0", Sub = "Unlocked", Color = "Success" },
+    { Key = "Target", Label = "AFK target", Value = "Lv 1", Sub = "Next: $0" },
+    { Key = "Scope", Label = "Scope points", Value = "0", Sub = "Training score" },
+    { Key = "Gun", Label = "Equipped gun", Value = "Sidekick", Sub = "Weapon tier" },
+    { Key = "Index", Label = "Animal index", Value = "0/0", Sub = "Unlocked", Color = "Accent" },
 })
 local colL, colR = tab:Columns(2)
 
@@ -1939,10 +1939,10 @@ end
 do
 local tab = Window:Tab({ Title = "Events", Icon = "sparkles", Category = "World & Event" })
 UI.KpiEvents = tab:Stats({
-    { Key = "Pass", Label = "PASS TIER", Value = "0/50", Sub = "Christmas Pass", Color = "Accent" },
-    { Key = "Canes", Label = "CANDY CANES", Value = "0", Sub = "Event currency" },
-    { Key = "Altar", Label = "GOBLIN ALTAR", Value = "Empty", Sub = "Gold: 0", Color = "Warning" },
-    { Key = "Boss", Label = "GOBLIN KING", Value = "Idle", Sub = "World event" },
+    { Key = "Pass", Label = "Pass tier", Value = "0/50", Sub = "Christmas Pass" },
+    { Key = "Canes", Label = "Candy canes", Value = "0", Sub = "Event currency" },
+    { Key = "Altar", Label = "Goblin altar", Value = "Empty", Sub = "Gold: 0", Color = "Warning" },
+    { Key = "Boss", Label = "Goblin king", Value = "Idle", Sub = "World event" },
 })
 local colL, colR = tab:Columns(2)
 
@@ -2445,7 +2445,7 @@ UI.HidePets = sec:Toggle({
 sec = colR:Section({ Title = "Glass UI, Protection & Server", Opened = true })
 UI.Theme = sec:Dropdown({
     Title = "Theme",
-    Values = { "Aurora", "CrimsonNoir", "CyberCobalt", "SakuraPlum", "JadeForest", "AmethystDusk" },
+    Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
     Value = State.UiTheme,
     Callback = function(v)
         State.UiTheme = v
@@ -2738,18 +2738,22 @@ local function applyLoadedConfig(data)
     if data.AntiStaffAction then UI.AntiStaffAction:Select(data.AntiStaffAction) end
     if data.UiTheme then
         local aliasMap = {
-            GlassCyan = "Aurora",
-            Sky = "Aurora",
-            Carbon = "CrimsonNoir",
-            Midnight = "CyberCobalt",
-            Dark = "CyberCobalt",
-            Rose = "SakuraPlum",
-            Emerald = "JadeForest",
-            Violet = "AmethystDusk",
+            Aurora = "Obsidian",
+            GlassCyan = "Obsidian",
+            Sky = "Obsidian",
+            CyberCobalt = "Obsidian",
+            Midnight = "Obsidian",
+            Dark = "Obsidian",
+            CrimsonNoir = "Crimson",
+            Carbon = "Crimson",
+            Rose = "Crimson",
+            SakuraPlum = "Violet",
+            AmethystDusk = "Violet",
+            JadeForest = "Emerald",
         }
         UI.Theme:Select(aliasMap[data.UiTheme] or data.UiTheme)
     end
-    if data.UiOpacity then UI.UiOpacity:Set(math.clamp(tonumber(data.UiOpacity) or 94, 40, 100)) end
+    if data.UiOpacity then UI.UiOpacity:Set(math.clamp(tonumber(data.UiOpacity) or 96, 40, 100)) end
     if data.UiTransparent ~= nil then UI.UiTransparent:Set(data.UiTransparent) end
     if data.ToggleKey then UI.ToggleKey:Set(data.ToggleKey) end
     applyGlassVisibility()
