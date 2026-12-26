@@ -1,10 +1,10 @@
 --[[
-    VXNQR HUB - Custom Icon & Avatar Resolver
+    VXNQR HUB - Custom Icon, Logo, Player Avatar & Game Icon Resolver
     Priority order:
       1) Validated local / repo custom PNG/JPG via getcustomasset (cached under VXNQRHub/assets)
-      2) Instant rbxthumb:// headshot fallback while async custom PFP loads
-      3) Lucide vector spritesheet (in-memory only, never written to disk)
-      4) Clean geometric badge fallback
+      2) Separate Player Avatar (Roblox HeadShot) vs Hub Brand Logo (Anime PFP)
+      3) Live Game Icon thumbnail via rbxthumb://
+      4) Lucide vector spritesheet (in-memory only, never written to disk)
 ]]
 
 local Players = game:GetService("Players")
@@ -30,6 +30,11 @@ local SAFE_PLACEHOLDER_GLYPHS = {
     key = "K",
     loader = "~",
     check = "/",
+    search = "?",
+    layers = "#",
+    activity = "~",
+    target = "+",
+    ["rotate-ccw"] = "R",
 }
 
 local function getHttpFetcher()
@@ -43,7 +48,6 @@ local function isValidImageBytes(bytes)
     if type(bytes) ~= "string" or #bytes < 64 then
         return false
     end
-    -- PNG (\137PNG) or JPEG (\255\216\255)
     local h4 = string.sub(bytes, 1, 4)
     local h3 = string.sub(bytes, 1, 3)
     return h4 == "\137PNG" or h3 == "\255\216\255"
@@ -91,6 +95,18 @@ function Icons.InstantAvatarFallback()
     local lp = Players.LocalPlayer
     if lp and lp.UserId > 0 then
         return "rbxthumb://type=AvatarHeadShot&id=" .. tostring(lp.UserId) .. "&w=150&h=150"
+    end
+    return ""
+end
+
+function Icons.ResolveGameIcon()
+    local gid = game.GameId
+    if type(gid) == "number" and gid > 0 then
+        return "rbxthumb://type=GameIcon&id=" .. tostring(gid) .. "&w=150&h=150"
+    end
+    local pid = game.PlaceId
+    if type(pid) == "number" and pid > 0 then
+        return "rbxthumb://type=PlaceIcon&id=" .. tostring(pid) .. "&w=150&h=150"
     end
     return ""
 end
@@ -160,21 +176,33 @@ function Icons.LoadCustomImage(relPath, repoBase)
     return nil
 end
 
-function Icons.ResolveAvatar(customRelPath, repoBase)
+function Icons.ResolveHubLogo(customRelPath, repoBase)
     local custom = Icons.LoadCustomImage(customRelPath or "assets/vxnqr_pfp.png", repoBase)
     if custom then
         return custom, true
     end
+    return "", false
+end
+
+function Icons.ResolvePlayerAvatar()
     local lp = Players.LocalPlayer
     if lp then
         local ok, url = pcall(function()
             return Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
         end)
         if ok and type(url) == "string" and url ~= "" then
-            return url, false
+            return url
         end
     end
-    return Icons.InstantAvatarFallback(), false
+    return Icons.InstantAvatarFallback()
+end
+
+function Icons.ResolveAvatar(customRelPath, repoBase)
+    local custom, ok = Icons.ResolveHubLogo(customRelPath, repoBase)
+    if ok then
+        return custom, true
+    end
+    return Icons.ResolvePlayerAvatar(), false
 end
 
 function Icons.EnsurePackAsync()
@@ -202,7 +230,6 @@ function Icons.EnsurePackAsync()
     return _lucidePack
 end
 
--- Resolves an icon name into an ImageLabel (or clean geometric badge if offline/unloaded)
 function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
     if typeof(targetImage) ~= "Instance" or not targetImage:IsA("ImageLabel") then
         return
@@ -212,8 +239,7 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    -- 1) Explicit rbxassetid
-    if string.match(iconName, "^rbxassetid://") then
+    if string.match(iconName, "^rbxassetid://") or string.match(iconName, "^rbxthumb://") then
         targetImage.Image = iconName
         targetImage.ImageRectOffset = Vector2.zero
         targetImage.ImageRectSize = Vector2.zero
@@ -221,7 +247,6 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    -- 2) Custom local/repo PNG icon if provided under assets/icons/<name>.png
     local customPng = Icons.LoadCustomImage("assets/icons/" .. iconName .. ".png", repoBase)
     if customPng then
         targetImage.Image = customPng
@@ -231,7 +256,6 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    -- 3) Lucide spritesheet in memory (non-blocking async load)
     local function tryBindLucide()
         if not _lucidePack then
             return false
@@ -261,7 +285,6 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         return
     end
 
-    -- Clean subtle geometric fallback until/unless spritesheet finishes loading
     targetImage.Image = ""
     local existingGlyph = targetImage:FindFirstChild("_GlyphFallback")
     if not existingGlyph then

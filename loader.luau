@@ -119,10 +119,7 @@ local function boot()
 
             intro:SetProgress(0.36, "Detecting current experience...")
             local route = Registry.Detect()
-            local modeLabel = if route.Kind == "Dedicated"
-                then (route.ExperienceName .. " • Dedicated")
-                else (route.ExperienceName .. " • Universal")
-            intro:SetGameText(modeLabel)
+            intro:SetGameText(route.ExperienceName, route.Kind)
             stepDelay(0.28)
 
             -- Phase 2 key check hook (disabled while CONFIG.RequireKey == false)

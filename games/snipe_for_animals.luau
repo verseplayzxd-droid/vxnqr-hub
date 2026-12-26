@@ -1437,13 +1437,16 @@ local UI = {}
 
 -- ---------------- TAB 1: SNIPE ----------------
 do
-local tab = Window:Tab({ Title = "Snipe", Icon = "crosshair" })
-UI.ParaSnipeStatus = tab:Paragraph({
-    Title = "Live Scope Telemetry",
-    Desc = "Reach: 0 studs | Stage: 1 | Lucky: 0 | Catches: 0 | Best: None",
+local tab = Window:Tab({ Title = "Snipe", Icon = "crosshair", Category = "Automation" })
+UI.KpiSnipe = tab:Stats({
+    { Key = "Reach", Label = "GUN REACH", Value = "0 studs", Sub = "Stage 1", Color = "Accent" },
+    { Key = "Catches", Label = "CATCHES", Value = "0", Sub = "Lucky: 0", Color = "Success" },
+    { Key = "Best", Label = "BEST CATCH", Value = "None", Sub = "Session high" },
+    { Key = "State", Label = "SHOT STATE", Value = "Ready", Sub = "Idle", Color = "Accent" },
 })
+local colL, colR = tab:Columns(2)
 
-local sec = tab:Section({ Title = "Auto Snipe", Opened = true })
+local sec = colL:Section({ Title = "Auto Snipe", Opened = true })
 UI.AutoSnipe = sec:Toggle({
     Title = "Auto snipe",
     Desc = "Automatically targets and shoots filtered animals inside reach",
@@ -1493,7 +1496,7 @@ UI.SyncWatch = sec:Toggle({
     Callback = function(v) State.SyncHerdWatch = v end,
 })
 
-sec = tab:Section({ Title = "Smart Auto-Cycle", Opened = true })
+sec = colL:Section({ Title = "Smart Auto-Cycle", Opened = true })
 UI.SmartCycle = sec:Toggle({
     Title = "Enable smart auto-cycle",
     Desc = "Rotates hunting, egg placing, pet equip/sell, and idle AFK training safely",
@@ -1523,7 +1526,7 @@ UI.EggThreshold = sec:Slider({
     Callback = function(v) State.SmartEggThreshold = v end,
 })
 
-sec = tab:Section({ Title = "Target Filters", Opened = true })
+sec = colR:Section({ Title = "Target Filters", Opened = true })
 UI.MissingOnly = sec:Toggle({
     Title = "Missing index only",
     Desc = "Only targets animals not yet in UnlockedAnimals",
@@ -1620,7 +1623,7 @@ UI.LuckyMode = sec:Dropdown({
     Callback = function(v) State.LuckySnipeMode = v end,
 })
 
-sec = tab:Section({ Title = "Scope & Vision Mods", Opened = false })
+sec = colR:Section({ Title = "Scope & Vision Mods", Opened = false })
 UI.ClearFog = sec:Toggle({
     Title = "Clear atmospheric fog & blur",
     Desc = "Removes Atmosphere haze and DepthOfField blur for distant sniping",
@@ -1699,13 +1702,16 @@ end
 
 -- ---------------- TAB 2: FARM ----------------
 do
-local tab = Window:Tab({ Title = "Farm", Icon = "warehouse" })
-UI.ParaFarmStats = tab:Paragraph({
-    Title = "Pen & Dice Overview",
-    Desc = "Slots: 0/0 | Income: $0/s | Pen Lv: 1 | Next Upgrade: $0",
+local tab = Window:Tab({ Title = "Farm", Icon = "warehouse", Category = "Automation" })
+UI.KpiFarm = tab:Stats({
+    { Key = "Slots", Label = "EQUIPPED", Value = "0/8", Sub = "Active slots" },
+    { Key = "Income", Label = "INCOME", Value = "$0/s", Sub = "Pet earnings", Color = "Success" },
+    { Key = "Pen", Label = "PEN LEVEL", Value = "Lv 1", Sub = "Plot tier" },
+    { Key = "Next", Label = "NEXT UPGRADE", Value = "$0", Sub = "Pen cost", Color = "Accent" },
 })
+local colL, colR = tab:Columns(2)
 
-local sec = tab:Section({ Title = "Pen & Eggs", Opened = true })
+local sec = colL:Section({ Title = "Pen & Eggs", Opened = true })
 UI.AutoEquipBest = sec:Toggle({
     Title = "Auto equip best",
     Desc = "Equips highest earning animals cleanly",
@@ -1752,7 +1758,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Smart Selling", Opened = true })
+sec = colR:Section({ Title = "Smart Selling", Opened = true })
 UI.AutoSellTrash = sec:Toggle({
     Title = "Auto sell trash",
     Value = State.AutoSellTrash,
@@ -1792,7 +1798,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Rewards & Dice Inventory", Opened = true })
+sec = colL:Section({ Title = "Rewards & Dice Inventory", Opened = true })
 UI.AutoOffline = sec:Toggle({
     Title = "Auto claim offline earnings",
     Value = State.AutoClaimOffline,
@@ -1816,13 +1822,16 @@ end
 
 -- ---------------- TAB 3: TRAIN ----------------
 do
-local tab = Window:Tab({ Title = "Train", Icon = "zap" })
-UI.ParaTrainStats = tab:Paragraph({
-    Title = "Training & Gun Telemetry",
-    Desc = "AFK Target: 1 | Next Upgrade: $0 | Scope Points: 0 | Gun: Sidekick | Index: 0/0",
+local tab = Window:Tab({ Title = "Train", Icon = "zap", Category = "Automation" })
+UI.KpiTrain = tab:Stats({
+    { Key = "Target", Label = "AFK TARGET", Value = "Lv 1", Sub = "Next: $0" },
+    { Key = "Scope", Label = "SCOPE PTS", Value = "0", Sub = "Training score", Color = "Accent" },
+    { Key = "Gun", Label = "EQUIPPED GUN", Value = "Sidekick", Sub = "Weapon tier" },
+    { Key = "Index", Label = "ANIMAL INDEX", Value = "0/0", Sub = "Unlocked", Color = "Success" },
 })
+local colL, colR = tab:Columns(2)
 
-local sec = tab:Section({ Title = "AFK Training", Opened = true })
+local sec = colL:Section({ Title = "AFK Training", Opened = true })
 UI.AutoAfkTrain = sec:Toggle({
     Title = "Auto AFK train",
     Desc = "Moves to your AFK station and triggers PadPrompt cleanly",
@@ -1852,7 +1861,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Gun Shop & Index Trails", Opened = true })
+sec = colR:Section({ Title = "Gun Shop & Index Trails", Opened = true })
 UI.AutoBuyGun = sec:Toggle({
     Title = "Auto buy best gun",
     Desc = "Moves onto GunShopPad when an upgrade is affordable, buys and returns",
@@ -1889,7 +1898,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Codes & Live Event Sign", Opened = false })
+sec = colR:Section({ Title = "Codes & Live Event Sign", Opened = false })
 local codeText = ""
 sec:Input({
     Title = "Promo code",
@@ -1923,13 +1932,16 @@ end
 
 -- ---------------- TAB 4: EVENTS ----------------
 do
-local tab = Window:Tab({ Title = "Events", Icon = "sparkles" })
-UI.ParaEvents = tab:Paragraph({
-    Title = "Event & Gold Mine Telemetry",
-    Desc = "Pass Tier: 0/50 | Candy Canes: 0 | Goblin Gold: 0 | Altar: Empty | GoblinKing: Idle",
+local tab = Window:Tab({ Title = "Events", Icon = "sparkles", Category = "World & Event" })
+UI.KpiEvents = tab:Stats({
+    { Key = "Pass", Label = "PASS TIER", Value = "0/50", Sub = "Christmas Pass", Color = "Accent" },
+    { Key = "Canes", Label = "CANDY CANES", Value = "0", Sub = "Event currency" },
+    { Key = "Altar", Label = "GOBLIN ALTAR", Value = "Empty", Sub = "Gold: 0", Color = "Warning" },
+    { Key = "Boss", Label = "GOBLIN KING", Value = "Idle", Sub = "World event" },
 })
+local colL, colR = tab:Columns(2)
 
-local sec = tab:Section({ Title = "Christmas Pass & Candy Shop", Opened = true })
+local sec = colL:Section({ Title = "Christmas Pass & Candy Shop", Opened = true })
 UI.AutoPassQuests = sec:Toggle({
     Title = "Auto claim pass quests",
     Desc = "Claims finished hourly & daily quests automatically",
@@ -1986,7 +1998,7 @@ if #passShopOptions > 0 then
     })
 end
 
-sec = tab:Section({ Title = "Gold Mine & Goblin Altar", Opened = true })
+sec = colR:Section({ Title = "Gold Mine & Goblin Altar", Opened = true })
 UI.AutoAltar = sec:Toggle({
     Title = "Auto collect goblin altar",
     Value = State.AutoGoblinAltar,
@@ -2049,7 +2061,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "World Bosses & Portals", Opened = true })
+sec = colR:Section({ Title = "World Bosses & Portals", Opened = true })
 UI.AutoGoblinKing = sec:Toggle({
     Title = "Auto shoot Goblin King",
     Desc = "Aims directly at the live GoblinKing model while boss event is active",
@@ -2080,8 +2092,9 @@ end
 
 -- ---------------- TAB 5: VISUALS ----------------
 do
-local tab = Window:Tab({ Title = "Visuals", Icon = "eye" })
-local sec = tab:Section({ Title = "3D Workspace ESP", Opened = true })
+local tab = Window:Tab({ Title = "Visuals", Icon = "eye", Category = "World & Event" })
+local colL, colR = tab:Columns(2)
+local sec = colL:Section({ Title = "3D Workspace ESP", Opened = true })
 UI.AnimalEsp = sec:Toggle({
     Title = "Animal ESP (max 25 highlights)",
     Desc = "Renders neon 3D outlines and distance tags on live HerdView animals",
@@ -2113,7 +2126,7 @@ UI.TargetEsp = sec:Toggle({
     Callback = function(v) State.TargetEsp = v end,
 })
 
-sec = tab:Section({ Title = "Quick Teleports", Opened = true })
+sec = colR:Section({ Title = "Quick Teleports", Opened = true })
 sec:Button({
     Title = "Home Pen",
     Callback = function()
@@ -2172,7 +2185,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Rare Spawn Banner & Chime", Opened = true })
+sec = colL:Section({ Title = "Rare Spawn Banner & Chime", Opened = true })
 UI.SpawnAlertEnabled = sec:Toggle({
     Title = "Rare spawn alerts",
     Desc = "Shows banner & sound when rare or mutated animals spawn",
@@ -2208,7 +2221,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Discord Webhook Alerts", Opened = false })
+sec = colR:Section({ Title = "Discord Webhook Alerts", Opened = false })
 UI.WebhookEnabled = sec:Toggle({
     Title = "Catch alerts",
     Desc = "Posts rare/mutated HerdKill catches to Discord webhook",
@@ -2299,8 +2312,9 @@ local function hopToPublicServer(lowestFirst)
 end
 
 do
-local tab = Window:Tab({ Title = "Settings", Icon = "settings" })
-local sec = tab:Section({ Title = "Player, Movement & FPS", Opened = true })
+local tab = Window:Tab({ Title = "Settings", Icon = "settings", Category = "System" })
+local colL, colR = tab:Columns(2)
+local sec = colL:Section({ Title = "Player, Movement & FPS", Opened = true })
 UI.WalkSpeedEnabled = sec:Toggle({
     Title = "Custom walk speed",
     Value = State.WalkSpeedEnabled,
@@ -2352,7 +2366,7 @@ UI.InfiniteJump = sec:Toggle({
     Value = State.InfiniteJump,
     Callback = function(v) State.InfiniteJump = v end,
 })
-UI.TravelMode = sec:Dropdown({
+UI.TravelMode = sec:Segmented({
     Title = "Travel mode",
     Values = { "Instant snap", "Smooth tween" },
     Value = State.TravelMode,
@@ -2423,10 +2437,10 @@ UI.HidePets = sec:Toggle({
     end,
 })
 
-sec = tab:Section({ Title = "Glass UI, Protection & Server", Opened = true })
+sec = colR:Section({ Title = "Glass UI, Protection & Server", Opened = true })
 UI.Theme = sec:Dropdown({
     Title = "Theme",
-    Values = { "GlassCyan", "Midnight", "Violet", "Rose", "Emerald" },
+    Values = { "GlassCyan", "Carbon", "Midnight", "Violet", "Rose", "Emerald" },
     Value = State.UiTheme,
     Callback = function(v)
         State.UiTheme = v
@@ -2522,7 +2536,7 @@ sec:Button({
     end,
 })
 
-UI.SecConfig = tab:Section({ Title = "Config & Lifecycle", Opened = true })
+UI.SecConfig = colR:Section({ Title = "Config & Lifecycle", Opened = true })
 end
 
 local function serializeConfig()
@@ -3534,13 +3548,16 @@ spawnLoop(0.35, function()
     local edge = getReachEdge()
     local unlocked = getUnlockedSet()
 
-    -- Telemetry Updates
+    -- Live Bento KPI Card Updates
     local luckyCount = LocalPlayer:GetAttribute("LuckySnipes") or 0
     local reachStage = LocalPlayer:GetAttribute("ReachStage") or 1
     local lockRem = math.max(0, math.ceil((Session.ShotBlockedUntil - os.clock()) * 10) / 10)
     local shotStat = if lockRem > 0 then `Lock {lockRem}s` else "Ready"
-    local cycleTxt = if State.SmartAutoCycle then ` | Cycle: {Session.CyclePhase}` else ""
-    UI.ParaSnipeStatus:SetDesc(`Reach: {formatNum(edge)} studs (Stage {reachStage}) | Lucky: {luckyCount} | Catches: {Session.Catches} | Best: {Session.BestAnimal} | {shotStat}{cycleTxt}`)
+    local cycleSub = if State.SmartAutoCycle then `Cycle: {Session.CyclePhase}` else "Manual"
+    UI.KpiSnipe:Set("Reach", `{formatNum(edge)} studs`, `Stage {reachStage}`)
+    UI.KpiSnipe:Set("Catches", formatNum(Session.Catches), `Lucky: {luckyCount}`)
+    UI.KpiSnipe:Set("Best", Session.BestAnimal, "Session best")
+    UI.KpiSnipe:Set("State", shotStat, cycleSub, if lockRem > 0 then "Warning" else "Accent")
 
     if State.SpawnAlertEnabled then
         local allVisible = collectLiveAnimals(false, State)
@@ -3567,7 +3584,10 @@ spawnLoop(0.35, function()
 
     local farmLvl = LocalPlayer:GetAttribute("FarmLevel") or 1
     local nextPenCost = Mod.Farm and Mod.Farm.Prices and Mod.Farm.Prices[farmLvl + 1]
-    UI.ParaFarmStats:SetDesc(`Slots: {#(inv.Equipped or {})}/{inv.MaxEquipped or 8} | Income: ${formatNum(LocalPlayer:GetAttribute("PetIncome") or 0)}/s | Pen Lv: {farmLvl} | Next: {if nextPenCost then "$" .. formatNum(nextPenCost) else "MAX"}`)
+    UI.KpiFarm:Set("Slots", `{#(inv.Equipped or {})}/{inv.MaxEquipped or 8}`, "Equipped pets")
+    UI.KpiFarm:Set("Income", `${formatNum(LocalPlayer:GetAttribute("PetIncome") or 0)}/s`, "Total rate")
+    UI.KpiFarm:Set("Pen", `Lv {farmLvl}`, "Farm tier")
+    UI.KpiFarm:Set("Next", if nextPenCost then "$" .. formatNum(nextPenCost) else "MAX", "Upgrade cost")
 
     UI.ParaDice:SetDesc(string.format(
         "Gold: %d | Void: %d | Rainbow: %d | Glitch: %d | Christmas: %d",
@@ -3585,7 +3605,10 @@ spawnLoop(0.35, function()
     local gunInfo = Mod.GunShop and Mod.GunShop.ById and Mod.GunShop.ById[gunId]
     local unlockedCount = 0
     for _ in pairs(unlocked) do unlockedCount += 1 end
-    UI.ParaTrainStats:SetDesc(`AFK Target: {afkLvl} ({afkName}) | Next: {if afkNext and afkNext.Price then "$" .. formatNum(afkNext.Price) else "MAX"} | ScopePts: {formatNum(LocalPlayer:GetAttribute("ScopePoints") or 0)} | Gun: {gunInfo and gunInfo.Name or gunId} | Index: {unlockedCount}/{#AllAnimals}`)
+    UI.KpiTrain:Set("Target", `Lv {afkLvl} ({afkName})`, if afkNext and afkNext.Price then "Next: $" .. formatNum(afkNext.Price) else "MAX level")
+    UI.KpiTrain:Set("Scope", formatNum(LocalPlayer:GetAttribute("ScopePoints") or 0), "Scope points")
+    UI.KpiTrain:Set("Gun", tostring(gunInfo and gunInfo.Name or gunId), "Current gun")
+    UI.KpiTrain:Set("Index", `{unlockedCount}/{#AllAnimals}`, "Unlocked animals")
 
     local passData = decodePassState()
     local passTier = (Mod.ChristmasPass and passData and Mod.ChristmasPass.tier(passData.XP or 0)) or 0
@@ -3595,7 +3618,10 @@ spawnLoop(0.35, function()
         altarTxt = if left <= 0 then "Ready!" else `{left}s`
     end
     local gkState = ReplicatedStorage:GetAttribute("GoblinKingState")
-    UI.ParaEvents:SetDesc(`Pass Tier: {passTier}/{Mod.ChristmasPass and Mod.ChristmasPass.Tiers or 50} | Canes: {formatNum(LocalPlayer:GetAttribute("CandyCanes") or 0)} | Goblin Gold: {formatNum(LocalPlayer:GetAttribute("GoblinGold") or 0)} | Altar: {altarTxt} | Boss: {if type(gkState) == "string" and gkState ~= "" then gkState else "Idle"}`)
+    UI.KpiEvents:Set("Pass", `{passTier}/{Mod.ChristmasPass and Mod.ChristmasPass.Tiers or 50}`, "Christmas Pass")
+    UI.KpiEvents:Set("Canes", formatNum(LocalPlayer:GetAttribute("CandyCanes") or 0), "Event currency")
+    UI.KpiEvents:Set("Altar", altarTxt, `Gold: {formatNum(LocalPlayer:GetAttribute("GoblinGold") or 0)}`, if altarTxt == "Ready!" then "Success" else "Warning")
+    UI.KpiEvents:Set("Boss", if type(gkState) == "string" and gkState ~= "" then gkState else "Idle", "Goblin King")
 
     -- 3D Workspace Animal ESP (Highlight in workspace folder + outlined BillboardGui)
     local activeAnimalModels = {}

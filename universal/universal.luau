@@ -355,19 +355,23 @@ onUnload(function()
     if EspGui.Parent then EspGui:Destroy() end
 end)
 
--- Build UI Tabs
+-- Build V2 Bento UI Tabs
+local KpiVisuals = nil
 do
-    local tab = Window:Tab({ Title = "Visuals", Icon = "eye" })
-    UI.ParaStatus = tab:Paragraph({
-        Title = "Universal Mode",
-        Desc = ExperienceName .. " (No dedicated module configured; running universal controls)",
+    local tab = Window:Tab({ Title = "Visuals", Icon = "eye", Category = "Core" })
+    KpiVisuals = tab:Stats({
+        { Key = "Game", Label = "EXPERIENCE", Value = ExperienceName, Sub = "Universal Mode", Color = "Accent" },
+        { Key = "Players", Label = "PLAYERS", Value = tostring(#Players:GetPlayers()), Sub = "Live in server" },
+        { Key = "Fov", Label = "CAMERA FOV", Value = tostring(math.round(DefaultFov)), Sub = "Default zoom" },
+        { Key = "State", Label = "STATUS", Value = "Ready", Sub = "No dedicated module", Color = "Success" },
     })
-    local sec = tab:Section({ Title = "Player ESP", Opened = true })
+    local colL, colR = tab:Columns(2)
+    local sec = colL:Section({ Title = "Player ESP", Opened = true })
     UI.PlayerEsp = sec:Toggle({ Title = "Player ESP", Desc = "Renders 3D outlines and info tags up to 28 players", Value = State.PlayerEsp, Callback = function(v) State.PlayerEsp = v end })
     UI.EspTeamCheck = sec:Toggle({ Title = "Team check", Desc = "Skips players on the same team", Value = State.EspTeamCheck, Callback = function(v) State.EspTeamCheck = v end })
     UI.EspLabels = sec:Toggle({ Title = "Show player tags", Desc = "Displays name, health, and distance", Value = State.EspLabels, Callback = function(v) State.EspLabels = v end })
 
-    sec = tab:Section({ Title = "Camera & World", Opened = true })
+    sec = colR:Section({ Title = "Camera & World", Opened = true })
     UI.CustomFovEnabled = sec:Toggle({
         Title = "Custom camera FOV",
         Value = State.CustomFovEnabled,
@@ -412,8 +416,9 @@ do
 end
 
 do
-    local tab = Window:Tab({ Title = "Movement", Icon = "zap" })
-    local sec = tab:Section({ Title = "Locomotion", Opened = true })
+    local tab = Window:Tab({ Title = "Movement", Icon = "zap", Category = "Core" })
+    local colL, colR = tab:Columns(2)
+    local sec = colL:Section({ Title = "Walk & Jump", Opened = true })
     UI.WalkSpeedEnabled = sec:Toggle({
         Title = "Custom walk speed",
         Value = State.WalkSpeedEnabled,
@@ -457,6 +462,8 @@ do
         end,
     })
     UI.InfiniteJump = sec:Toggle({ Title = "Infinite jump", Value = State.InfiniteJump, Callback = function(v) State.InfiniteJump = v end })
+
+    sec = colR:Section({ Title = "Flight & Phase", Opened = true })
     UI.FlyEnabled = sec:Toggle({
         Title = "Fly (WASD and Space/Ctrl)",
         Value = State.FlyEnabled,
@@ -472,7 +479,7 @@ do
 end
 
 do
-    local tab = Window:Tab({ Title = "Players", Icon = "user" })
+    local tab = Window:Tab({ Title = "Players", Icon = "user", Category = "Social" })
     local sec = tab:Section({ Title = "Player Target", Opened = true })
     local function getPlayerNames()
         local list = {}
@@ -538,8 +545,9 @@ end
 _G.__VxnqrCleanup = cleanup
 
 do
-    local tab = Window:Tab({ Title = "Settings", Icon = "settings" })
-    local sec = tab:Section({ Title = "Protection & Server", Opened = true })
+    local tab = Window:Tab({ Title = "Settings", Icon = "settings", Category = "System" })
+    local colL, colR = tab:Columns(2)
+    local sec = colL:Section({ Title = "Protection & Server", Opened = true })
     UI.AntiAfk = sec:Toggle({ Title = "Anti AFK", Desc = "Prevents 20-minute idle disconnect", Value = State.AntiAfk, Callback = function(v) State.AntiAfk = v end })
     UI.AntiStaffEnabled = sec:Toggle({ Title = "Anti-staff guard", Value = State.AntiStaffEnabled, Callback = function(v) State.AntiStaffEnabled = v end })
     UI.AntiStaffAction = sec:Dropdown({ Title = "Staff action", Values = { "Warn + Pause Auto", "Auto Server Hop", "Notify Only" }, Value = State.AntiStaffAction, Callback = function(v) State.AntiStaffAction = v end })
@@ -566,10 +574,10 @@ do
     sec:Button({ Title = "Server hop (random open)", Callback = function() task.spawn(hopServer, false) end })
     sec:Button({ Title = "Rejoin server", Callback = function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end })
 
-    sec = tab:Section({ Title = "Interface & Config", Opened = true })
+    sec = colR:Section({ Title = "Interface & Config", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
-        Values = { "GlassCyan", "Midnight", "Violet", "Rose", "Emerald" },
+        Values = { "GlassCyan", "Carbon", "Midnight", "Violet", "Rose", "Emerald" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })
@@ -769,6 +777,10 @@ do
         while not Env.Unloaded do
             if State.AntiStaffEnabled then
                 for _, plr in ipairs(Players:GetPlayers()) do checkStaff(plr) end
+            end
+            if KpiVisuals then
+                KpiVisuals:Set("Players", tostring(#Players:GetPlayers()), "Live in server")
+                KpiVisuals:Set("Fov", tostring(math.round(if State.CustomFovEnabled then State.CustomFov else DefaultFov)), if State.CustomFovEnabled then "Custom active" else "Default zoom")
             end
             if State.Fullbright then setFullbright(true) end
             if State.UnlockZoom and LocalPlayer.CameraMaxZoomDistance < 500 then
