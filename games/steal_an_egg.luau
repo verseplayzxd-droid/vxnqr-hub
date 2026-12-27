@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local PathfindingService = game:GetService("PathfindingService")
 local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
@@ -170,9 +171,9 @@ local State = {
     -- Steal
     AutoSteal = false,
     StealPriority = "Highest rarity",
-    TravelMode = "Smooth tween",
-    TweenSpeed = 95,
-    StealCooldown = 0.85,
+    TravelMode = "Walk (Safe)",
+    TweenSpeed = 90,
+    StealCooldown = 1.0,
     SafeGuardCheck = true,
     AutoReturnOnCarry = true,
     TargetRarities = { "Secret", "Divine", "Eternal", "Titan", "Transcendent", "Prismatic", "Cosmic", "BrainrotGod", "Mythic", "Legendary" },
@@ -360,23 +361,49 @@ end
 
 local function travelTo(targetCFrame)
     local _, hrp, hum = getCharParts()
-    if not hrp or not targetCFrame then return false end
-    if hum and hum.Sit then hum.Sit = false end
+    if not hrp or not hum or not targetCFrame then return false end
+    if hum.Sit then hum.Sit = false end
 
-    if State.TravelMode == "Instant snap" then
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.CFrame = targetCFrame
+    local targetPos = targetCFrame.Position
+    if (hrp.Position - targetPos).Magnitude <= 6 then
         return true
     end
 
-    local dist = (hrp.Position - targetCFrame.Position).Magnitude
-    if dist <= 6 then
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.CFrame = targetCFrame
-        return true
+    if State.TravelMode == "Walk (Safe)" then
+        local path = PathfindingService:CreatePath({ AgentRadius = 2.5, AgentHeight = 5, AgentCanJump = true })
+        local okP = pcall(function() path:ComputeAsync(hrp.Position, targetPos) end)
+        local waypoints = (okP and path.Status == Enum.PathStatus.Success) and path:GetWaypoints() or nil
+        if waypoints and #waypoints > 1 then
+            for i = 2, #waypoints do
+                if Session.Unloaded or (not State.AutoSteal and not State.AutoReturnOnCarry) then
+                    break
+                end
+                local wp = waypoints[i]
+                if wp.Action == Enum.PathWaypointAction.Jump then
+                    hum.Jump = true
+                end
+                hum:MoveTo(wp.Position)
+                local t0 = os.clock()
+                while (hrp.Position - wp.Position).Magnitude > 5 and (os.clock() - t0) < 2.2 do
+                    if Session.Unloaded then return false end
+                    task.wait(0.08)
+                end
+            end
+        else
+            hum:MoveTo(targetPos)
+            local t0 = os.clock()
+            while (hrp.Position - targetPos).Magnitude > 7 and (os.clock() - t0) < 6 do
+                if Session.Unloaded then return false end
+                task.wait(0.1)
+            end
+        end
+        return (hrp.Position - targetPos).Magnitude <= 14
     end
-    local speed = math.clamp(tonumber(State.TweenSpeed) or 95, 35, 180)
-    local dur = math.clamp(dist / speed, 0.15, 12)
+
+    -- Tween mode (only when user explicitly selects Tween)
+    local dist = (hrp.Position - targetPos).Magnitude
+    local speed = math.clamp(tonumber(State.TweenSpeed) or 90, 35, 160)
+    local dur = math.clamp(dist / speed, 0.2, 14)
     local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = targetCFrame })
     local zeroConn = RunService.Heartbeat:Connect(function()
         if hrp and hrp.Parent then
@@ -551,9 +578,9 @@ do
     })
     UI.TravelMode = secAuto:Segmented({
         Title = "Travel mode",
-        Values = { "Instant snap", "Smooth tween" },
+        Values = { "Walk (Safe)", "Tween (Risky)" },
         Value = State.TravelMode,
-        Callback = function(v) State.TravelMode = v or "Instant snap" end,
+        Callback = function(v) State.TravelMode = v or "Walk (Safe)" end,
     })
     UI.TweenSpeed = secAuto:Slider({
         Title = "Tween speed",
