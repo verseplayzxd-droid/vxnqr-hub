@@ -170,9 +170,9 @@ local State = {
     -- Steal
     AutoSteal = false,
     StealPriority = "Highest rarity",
-    TravelMode = "Instant snap",
-    TweenSpeed = 160,
-    StealCooldown = 0.65,
+    TravelMode = "Smooth tween",
+    TweenSpeed = 95,
+    StealCooldown = 0.85,
     SafeGuardCheck = true,
     AutoReturnOnCarry = true,
     TargetRarities = { "Secret", "Divine", "Eternal", "Titan", "Transcendent", "Prismatic", "Cosmic", "BrainrotGod", "Mythic", "Legendary" },
@@ -371,13 +371,22 @@ local function travelTo(targetCFrame)
 
     local dist = (hrp.Position - targetCFrame.Position).Magnitude
     if dist <= 6 then
+        hrp.AssemblyLinearVelocity = Vector3.zero
         hrp.CFrame = targetCFrame
         return true
     end
-    local dur = math.clamp(dist / math.max(State.TweenSpeed, 40), 0.12, 4.5)
+    local speed = math.clamp(tonumber(State.TweenSpeed) or 95, 35, 180)
+    local dur = math.clamp(dist / speed, 0.15, 12)
     local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = targetCFrame })
+    local zeroConn = RunService.Heartbeat:Connect(function()
+        if hrp and hrp.Parent then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+    end)
     tw:Play()
     tw.Completed:Wait()
+    zeroConn:Disconnect()
     return true
 end
 
