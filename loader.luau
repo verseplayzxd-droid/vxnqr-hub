@@ -18,16 +18,18 @@ local CONFIG = {
     RequireKey = false, -- Phase 2 hook
 }
 
-local CoreGui = game:GetService("CoreGui")
 local Players = game:GetService("Players")
 
 local function cleanupStaleUIs()
-    local roots = { CoreGui }
+    local roots = {}
     if type(gethui) == "function" then
         local okH, h = pcall(gethui)
         if okH and typeof(h) == "Instance" then
             table.insert(roots, h)
         end
+    end
+    if #roots == 0 then
+        table.insert(roots, game:GetService("CoreGui"))
     end
     local lp = Players.LocalPlayer
     if lp then
@@ -191,17 +193,12 @@ end
 local function boot()
     local fast = _G.__VxnqrBootedBefore == true
 
-    -- 1. Load icon cache & start background vector asset preloading immediately
+    -- 1. Load icon cache & preload only the hub PFP lazily (Fluent Renewed uses built-in Lucide icons)
     local Icons = compileModule("core/icons.luau")
-    if Icons then
+    if Icons and type(Icons.PreloadHubLogo) == "function" then
         task.spawn(function()
-            pcall(Icons.PreloadAll, CONFIG.RepoBase, CONFIG.CustomPfp)
+            pcall(Icons.PreloadHubLogo, CONFIG.CustomPfp, CONFIG.RepoBase)
         end)
-        if type(Icons.PreloadMaclibIcons) == "function" then
-            task.spawn(function()
-                pcall(Icons.PreloadMaclibIcons, CONFIG.RepoBase)
-            end)
-        end
     end
 
     -- 2. Launch animated VXNQR splash loader (core/intro.luau)
