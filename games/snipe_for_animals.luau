@@ -883,9 +883,7 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp or "assets/vxnqr_pfp.png",
     RepoBase = ConfigMeta.RepoBase or "",
     Icons = IconsMod,
-    ObsidianLib = type(LoaderCtx) == "table" and LoaderCtx.ObsidianLib or nil,
-    ObsidianTheme = type(LoaderCtx) == "table" and LoaderCtx.ObsidianTheme or nil,
-    ObsidianSave = type(LoaderCtx) == "table" and LoaderCtx.ObsidianSave or nil,
+    MacLib = type(LoaderCtx) == "table" and LoaderCtx.MacLib or nil,
 })
 
 local function applyGlassVisibility()
@@ -3521,7 +3519,7 @@ local function makeBillboardTag(adornee, maxDist)
     txt.Name = "Label"
     txt.Size = UDim2.fromScale(1, 1)
     txt.BackgroundTransparency = 1
-    txt.Font = Enum.Font.BuilderSansBold
+    txt.Font = Enum.Font.GothamBold
     txt.TextSize = 13
     txt.Parent = bb
 

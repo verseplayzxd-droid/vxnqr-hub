@@ -1,7 +1,8 @@
 --[[
-    VXNQR HUB V5 - Obsidian Library & Built-In Animated Loader
-    Uses official deividcomsono/Obsidian (pure Luau, Lucide icons, Library:CreateLoading)
-    as both the animated boot loader and hub UI framework, routing cleanly per experience.
+    VXNQR HUB - Universal Entrypoint & Animated Splash Loader
+    Displays bespoke animated splash (core/intro.luau), preloads crisp vector icons,
+    fetches Maclib UI framework, detects active game via core/registry.luau,
+    and smoothly crossfades into the active workspace without pre-mount UI flicker.
 ]]
 
 if _G.__VxnqrCleanup then
@@ -9,24 +10,46 @@ if _G.__VxnqrCleanup then
     _G.__VxnqrCleanup = nil
 end
 
-local function clearGlobalObsidian()
-    if type(getgenv) == "function" then
-        local ok, g = pcall(getgenv)
-        if ok and type(g) == "table" and g.Library and type(g.Library.Unload) == "function" then
-            pcall(g.Library.Unload, g.Library)
-            g.Library = nil
-        end
-    end
-end
-clearGlobalObsidian()
-
 local CONFIG = {
     HubName = "VXNQR HUB",
     RepoBase = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main",
-    ObsidianBase = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main",
+    MacLibUrl = "https://github.com/biggaboy212/Maclib/releases/latest/download/maclib.txt",
     CustomPfp = "assets/vxnqr_pfp.png",
     RequireKey = false, -- Phase 2 hook
 }
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+
+local function cleanupStaleUIs()
+    local roots = { CoreGui }
+    if type(gethui) == "function" then
+        local okH, h = pcall(gethui)
+        if okH and typeof(h) == "Instance" then
+            table.insert(roots, h)
+        end
+    end
+    local lp = Players.LocalPlayer
+    if lp then
+        local pg = lp:FindFirstChildOfClass("PlayerGui")
+        if pg then
+            table.insert(roots, pg)
+        end
+    end
+    for _, root in ipairs(roots) do
+        for _, child in ipairs(root:GetChildren()) do
+            if child:IsA("ScreenGui") and (
+                child.Name == "VXNQR_IntroGui"
+                or child.Name == "VxnqrMaclibToggle"
+                or child:GetAttribute("VXNQR_UI") == true
+            ) then
+                pcall(function() child:Destroy() end)
+            end
+        end
+    end
+end
+
+cleanupStaleUIs()
 
 local function httpFetchText(url)
     local req = (type(request) == "function" and request)
@@ -55,7 +78,7 @@ local function loadRemoteLib(url, chunkName)
     if not src then
         return nil, "Failed to download " .. tostring(chunkName or url)
     end
-    local fn, compileErr = loadstring(src, "=" .. tostring(chunkName or "obsidian"))
+    local fn, compileErr = loadstring(src, "=" .. tostring(chunkName or "maclib"))
     if type(fn) ~= "function" then
         return nil, "Compile error in " .. tostring(chunkName) .. ": " .. tostring(compileErr)
     end
@@ -98,142 +121,120 @@ local function compileModule(relPath)
     if not ok then
         return nil, "Runtime error in " .. relPath .. ": " .. tostring(mod)
     end
-    return mod, originOrErr
+    return mod, nil
 end
 
 local function boot()
     local fast = _G.__VxnqrBootedBefore == true
+
+    -- 1. Load icon cache & start background vector asset preloading immediately
     local Icons = compileModule("core/icons.luau")
-
-    -- Load official Obsidian Library first so its native CreateLoading splash handles the whole boot flow
-    local ObsidianLib, obsErr = loadRemoteLib(CONFIG.ObsidianBase .. "/Library.lua", "Obsidian/Library")
-    if not ObsidianLib then
-        warn("[VXNQR HUB] Obsidian load failed:", obsErr)
-        return
-    end
-
-    -- Apply clean VXNQR Obsidian styling + Montserrat before spawning Loading UI
-    pcall(function()
-        ObsidianLib.Scheme.BackgroundColor = Color3.fromRGB(13, 14, 19)
-        ObsidianLib.Scheme.MainColor = Color3.fromRGB(22, 24, 31)
-        ObsidianLib.Scheme.AccentColor = Color3.fromRGB(59, 130, 246)
-        ObsidianLib.Scheme.OutlineColor = Color3.fromRGB(43, 47, 60)
-        ObsidianLib.Scheme.FontColor = Color3.fromRGB(244, 245, 248)
-        ObsidianLib:SetFont(Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium))
-    end)
-
-    local bootIcon = "crosshair"
-    if Icons and type(Icons.PreloadHubLogo) == "function" then
-        local logoId, okLogo = Icons.PreloadHubLogo(CONFIG.CustomPfp, CONFIG.RepoBase)
-        if okLogo and type(logoId) == "string" and (string.match(logoId, "^rbxasset://") or string.match(logoId, "^content://")) then
-            bootIcon = logoId
+    if Icons then
+        task.spawn(function()
+            pcall(Icons.PreloadAll, CONFIG.RepoBase, CONFIG.CustomPfp)
+        end)
+        if type(Icons.PreloadMaclibIcons) == "function" then
+            task.spawn(function()
+                pcall(Icons.PreloadMaclibIcons, CONFIG.RepoBase)
+            end)
         end
     end
 
-    local loading = ObsidianLib:CreateLoading({
-        Title = CONFIG.HubName,
-        Icon = bootIcon,
-        IconSize = UDim2.fromOffset(26, 26),
-        LoadingIconTweenTime = 0.9,
-        CurrentStep = 1,
-        TotalSteps = 5,
-        AlwaysOnTop = true,
-        WindowWidth = 430,
-        WindowHeight = 250,
-    })
-
-    _G.__VxnqrCleanup = function()
-        pcall(function()
-            if ObsidianLib and ObsidianLib.Unload then
-                ObsidianLib:Unload()
-            end
-        end)
+    -- 2. Launch animated VXNQR splash loader (core/intro.luau)
+    local Intro, introErr = compileModule("core/intro.luau")
+    if not Intro or type(Intro.Start) ~= "function" then
+        warn("[VXNQR HUB] Intro loader unavailable:", introErr)
     end
 
-    local function stepWait(sec)
-        if not fast then task.wait(sec) end
+    local intro = if Intro and type(Intro.Start) == "function"
+        then Intro.Start({
+            HubName = CONFIG.HubName,
+            CustomPfp = CONFIG.CustomPfp,
+            RepoBase = CONFIG.RepoBase,
+            Icons = Icons,
+            RequireKey = CONFIG.RequireKey,
+            FastMode = fast,
+        })
+        else nil
+
+    local function setProg(pct, msg, stage)
+        if intro and type(intro.SetProgress) == "function" then
+            pcall(function() intro:SetProgress(pct, msg, stage) end)
+        end
     end
 
     local function showLoaderError(msg, retryFn)
-        if not loading or loading.Destroyed then
-            warn("[VXNQR HUB]", msg)
-            return
+        warn("[VXNQR HUB]", msg)
+        if intro and type(intro.ShowError) == "function" then
+            pcall(function() intro:ShowError(msg, retryFn) end)
         end
-        pcall(function()
-            loading:ShowErrorPage(true)
-            loading:SetErrorMessage(tostring(msg or "Unknown loader error"))
-            loading:SetErrorButtons({
-                Retry = {
-                    Title = "Retry",
-                    Variant = "Primary",
-                    Callback = function()
-                        loading:ShowErrorPage(false)
-                        loading:SetCurrentStep(1)
-                        task.spawn(retryFn)
-                    end,
-                },
-                Close = {
-                    Title = "Close",
-                    Variant = "Destructive",
-                    Callback = function()
-                        loading:Destroy()
-                    end,
-                },
-            })
-        end)
+    end
+
+    local activeMacLib = nil
+    _G.__VxnqrCleanup = function()
+        if intro and type(intro.Close) == "function" then
+            pcall(function() intro:Close(true) end)
+        end
+        if activeMacLib and type(activeMacLib.Unload) == "function" then
+            pcall(function() activeMacLib:Unload() end)
+        end
+        cleanupStaleUIs()
     end
 
     local function runPipeline()
         local okPipe, pipeErr = pcall(function()
-            loading:SetMessage("Loading experience router...")
-            loading:SetDescription("Checking supported game modules")
-            loading:SetCurrentStep(1)
-
+            setProg(0.14, "Initializing experience router...", 1)
             local Registry, regErr = compileModule("core/registry.luau")
             if not Registry then
-                showLoaderError(regErr, runPipeline)
+                showLoaderError(tostring(regErr), runPipeline)
                 return
             end
-            stepWait(0.14)
 
-            loading:SetCurrentStep(2)
+            setProg(0.28, "Scanning active experience...", 2)
             local route = Registry.Detect()
-            loading:SetMessage(route.ExperienceName or "Roblox Experience")
-            loading:SetDescription(if route.Kind == "Dedicated" then "Matched dedicated script module" else "Routing to Universal fallback")
-            stepWait(0.18)
+            if intro and type(intro.SetGameText) == "function" then
+                pcall(function()
+                    intro:SetGameText(route.ExperienceName or route.Name, route.Kind)
+                end)
+            end
 
-            loading:SetCurrentStep(3)
-            loading:SetMessage("Loading Obsidian UI addons...")
-            loading:SetDescription("ThemeManager & SaveManager")
-            local ThemeManager = loadRemoteLib(CONFIG.ObsidianBase .. "/addons/ThemeManager.lua", "Obsidian/ThemeManager")
-            local SaveManager = loadRemoteLib(CONFIG.ObsidianBase .. "/addons/SaveManager.lua", "Obsidian/SaveManager")
+            setProg(0.46, "Fetching Maclib UI framework...", 3)
+            local MacLib, macErr = loadRemoteLib(CONFIG.MacLibUrl, "Maclib")
+            if not MacLib then
+                showLoaderError(tostring(macErr), runPipeline)
+                return
+            end
+            activeMacLib = MacLib
 
-            loading:SetCurrentStep(4)
-            loading:SetMessage("Fetching " .. route.Name .. "...")
-            loading:SetDescription("Preparing features & UI controls")
+            setProg(0.62, "Preparing custom UI adapter & icons...", 3)
             local UILib, uiErr = compileModule("core/ui.luau")
             if not UILib then
-                showLoaderError(uiErr, runPipeline)
+                showLoaderError(tostring(uiErr), runPipeline)
                 return
             end
 
+            -- Give async custom PNG tab icons a brief settle window before tabs mount
+            if not fast then
+                task.wait(0.25)
+            end
+
+            setProg(0.76, "Fetching " .. tostring(route.Name) .. " module...", 4)
             local modSrc, fetchErr = loadSource(route.File)
             if not modSrc then
                 if route.Kind == "Dedicated" then
-                    loading:SetDescription("Dedicated module unavailable — switching to Universal...")
+                    setProg(0.80, "Module unavailable, falling back to Universal...", 4)
                     modSrc, fetchErr = loadSource(Registry.UniversalFile)
-                    if modSrc then
-                        route.Kind = "Universal"
-                        route.File = Registry.UniversalFile
-                        route.Name = "Universal"
-                    end
-                end
-                if not modSrc then
-                    showLoaderError(fetchErr, runPipeline)
-                    return
+                    route.Kind = "Universal"
+                    route.File = Registry.UniversalFile
+                    route.Name = "Universal"
                 end
             end
+            if not modSrc then
+                showLoaderError(tostring(fetchErr), runPipeline)
+                return
+            end
 
+            setProg(0.90, "Mounting " .. tostring(route.Name) .. " workspace...", 4)
             local launchFn, modCompileErr = loadstring(modSrc, "=" .. route.File)
             if type(launchFn) ~= "function" then
                 showLoaderError("Compile error in " .. route.File .. ": " .. tostring(modCompileErr), runPipeline)
@@ -244,39 +245,43 @@ local function boot()
             local function finishBootAndReveal(revealFn)
                 if revealed then return end
                 revealed = true
-                if loading and not loading.Destroyed then
-                    loading:SetCurrentStep(5)
-                    loading:SetMessage("Ready")
-                    loading:SetDescription(route.ExperienceName or "Loaded")
-                    stepWait(0.16)
-                    _G.__VxnqrBootedBefore = true
-                    pcall(loading.Continue, loading)
+                setProg(1.0, (route.Name or "VXNQR HUB") .. " ready", 4)
+                _G.__VxnqrBootedBefore = true
+                task.wait(if fast then 0.08 else 0.24)
+                if intro and type(intro.Close) == "function" then
+                    pcall(function() intro:Close(false) end)
                 end
+                task.wait(if fast then 0.04 else 0.14)
                 if type(revealFn) == "function" then
                     pcall(revealFn)
                 end
             end
 
-            local okRun, runErr = pcall(launchFn, {
-                Config = CONFIG,
-                UI = UILib,
-                ObsidianLib = ObsidianLib,
-                ObsidianTheme = ThemeManager,
-                ObsidianSave = SaveManager,
+            local LoaderCtx = {
+                HubName = CONFIG.HubName,
+                RepoBase = CONFIG.RepoBase,
+                CustomPfp = CONFIG.CustomPfp,
+                RequireKey = CONFIG.RequireKey,
                 Icons = Icons,
+                UI = UILib,
+                MacLib = MacLib,
                 Registry = Registry,
                 Route = route,
                 DeferShow = true,
                 OnReady = finishBootAndReveal,
-                LoadSource = loadSource,
-                CompileModule = compileModule,
-            })
+            }
+
+            local okRun, runErr = pcall(launchFn, LoaderCtx)
             if not okRun then
-                showLoaderError("Module error: " .. tostring(runErr), runPipeline)
+                showLoaderError("Launch error in " .. route.File .. ": " .. tostring(runErr), runPipeline)
                 return
             end
-            finishBootAndReveal(nil)
+
+            if not revealed then
+                finishBootAndReveal(nil)
+            end
         end)
+
         if not okPipe then
             showLoaderError("Boot error: " .. tostring(pipeErr), runPipeline)
         end

@@ -280,9 +280,7 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp,
     RepoBase = ConfigMeta.RepoBase,
     Icons = IconsMod,
-    ObsidianLib = type(ctx) == "table" and ctx.ObsidianLib or nil,
-    ObsidianTheme = type(ctx) == "table" and ctx.ObsidianTheme or nil,
-    ObsidianSave = type(ctx) == "table" and ctx.ObsidianSave or nil,
+    MacLib = type(ctx) == "table" and ctx.MacLib or nil,
 })
 
 local function notify(title, content, dur)
@@ -846,7 +844,7 @@ do
                                     txt.Name = "Label"
                                     txt.Size = UDim2.fromScale(1, 1)
                                     txt.BackgroundTransparency = 1
-                                    txt.Font = Enum.Font.BuilderSansMedium
+                                    txt.Font = Enum.Font.GothamMedium
                                     txt.TextSize = 12
                                     txt.TextColor3 = Color3.fromRGB(241, 245, 249)
                                     txt.Parent = bb

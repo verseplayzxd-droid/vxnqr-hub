@@ -5,8 +5,8 @@ Modular, frosted-glass Roblox script hub with a non-blocking animated loader, cu
 ## Structure
 
 - `loader.luau` — Single entry point. Cleans previous instances, plays the animated **VXNQR HUB** boot card, detects `PlaceId` / `GameId`, and downloads/launches only the matching module.
-- `core/ui.luau` — Custom native Roblox frosted-glass UI library (zero external 9-slice asset dependencies).
-- `core/icons.luau` — Resolves custom PNG assets (`getcustomasset`), in-memory Lucide icons, and `assets/vxnqr_pfp.png`.
+- `core/ui.luau` — Clean Maclib UI adapter (`biggaboy212/Maclib`) with responsive sizing, step-snapped sliders, live status telemetry, subtle dark acrylic tints, and a draggable PFP reopen pill.
+- `core/icons.luau` — Resolves crisp bespoke `128x128` PNG tab icons (`assets/icons/*.png`), `assets/vxnqr_pfp.png`, and verified Roblox fallback assets.
 - `core/intro.luau` — Animated splash screen with glowing PFP ring, progress bar, and visible retry/error card.
 - `core/registry.luau` — Maps `PlaceId` / `GameId` to dedicated game scripts, with automatic fallback to `universal/universal.luau`.
 - `games/snipe_for_animals.luau` — Dedicated module for **Snipe For Animals** (`PlaceId: 134649509355224`).

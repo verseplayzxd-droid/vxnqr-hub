@@ -15,9 +15,33 @@ local _logoAssetId = nil
 
 local CELL_PX = 128
 local EXPECTED_ATLAS_W = 1024
-local CACHE_VERSION = "v4"
+local CACHE_VERSION = "v5"
 local DEFAULT_REPO_BASE = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main"
 local ATLAS_PATH = "assets/vxnqr_icons.png"
+
+local MACLIB_ICON_PATHS = {
+    crosshair = "assets/icons/crosshair.png",
+    farm = "assets/icons/farm.png",
+    zap = "assets/icons/zap.png",
+    sparkles = "assets/icons/sparkles.png",
+    eye = "assets/icons/eye.png",
+    settings = "assets/icons/settings.png",
+    compass = "assets/icons/compass.png",
+    user = "assets/icons/user.png",
+    vxnqr = "assets/icons/vxnqr.png",
+}
+
+local MACLIB_FALLBACK_IDS = {
+    crosshair = "rbxassetid://18821914323",
+    farm = "rbxassetid://121484455191370",
+    zap = "rbxassetid://90336395745819",
+    sparkles = "rbxassetid://18821914323",
+    eye = "rbxassetid://86737463322606",
+    settings = "rbxassetid://10734950309",
+    compass = "rbxassetid://108952102602834",
+    user = "rbxassetid://18821914323",
+    vxnqr = "rbxassetid://121484455191370",
+}
 
 local ATLAS_MAP = {
     -- Row 0: Navigation (128x128 cells)
@@ -312,6 +336,29 @@ function Icons.ResolveAvatar(customRelPath, repoBase)
     return Icons.ResolvePlayerAvatar(), false
 end
 
+function Icons.PreloadMaclibIcons(repoBase)
+    for _, relPath in pairs(MACLIB_ICON_PATHS) do
+        task.spawn(Icons.LoadCustomImage, relPath, repoBase)
+    end
+end
+
+function Icons.ResolveMaclibIcon(iconName, repoBase)
+    if type(iconName) ~= "string" or iconName == "" then
+        return nil
+    end
+    if string.match(iconName, "^rbxassetid://") or string.match(iconName, "^rbxthumb://") then
+        return iconName
+    end
+    local relPath = MACLIB_ICON_PATHS[iconName]
+    if relPath then
+        local customId = Icons.LoadCustomImage(relPath, repoBase)
+        if type(customId) == "string" and customId ~= "" then
+            return customId
+        end
+    end
+    return MACLIB_FALLBACK_IDS[iconName] or "rbxassetid://18821914323"
+end
+
 -- Applies a pre-rendered custom VXNQR atlas icon instantly (0 network stalls!)
 function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
     if typeof(targetImage) ~= "Instance" or not targetImage:IsA("ImageLabel") then
@@ -352,7 +399,7 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
         g.Name = "_GlyphFallback"
         g.Size = UDim2.fromScale(1, 1)
         g.BackgroundTransparency = 1
-        g.Font = Enum.Font.BuilderSansBold
+        g.Font = Enum.Font.GothamBold
         g.TextSize = 11
         g.TextColor3 = fallbackColor or targetImage.ImageColor3
         g.TextTransparency = 0.12
