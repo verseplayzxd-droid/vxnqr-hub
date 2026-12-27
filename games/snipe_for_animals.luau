@@ -1454,7 +1454,6 @@ local colL, colR = tab:Columns(2)
 local sec = colL:Section({ Title = "Auto Snipe", Opened = true })
 UI.AutoSnipe = sec:Toggle({
     Title = "Auto snipe",
-    Desc = "Automatically targets and shoots filtered animals inside reach",
     Value = State.AutoSnipe,
     Callback = function(v) State.AutoSnipe = v end,
 })
@@ -1471,40 +1470,35 @@ UI.ShotDelay = sec:Slider({
     Callback = function(v) State.ShotDelay = v end,
 })
 UI.RespectKillLock = sec:Toggle({
-    Title = "Respect server KillLock (4s)",
-    Desc = "Pauses shots cleanly after a catch so server never rejects with Wait",
+    Title = "Respect 4s KillLock",
     Value = State.RespectKillLock,
     Callback = function(v) State.RespectKillLock = v end,
 })
 UI.StandScope = sec:Toggle({
-    Title = "Auto position on scope line",
-    Desc = "Steps onto ScopeZone and waits for replication before shooting",
+    Title = "Stand on scope line",
     Value = State.AutoStandScopeLine,
     Callback = function(v) State.AutoStandScopeLine = v end,
 })
 UI.SuppressCam = sec:Toggle({
     Title = "Keep camera unlocked",
-    Desc = "Blocks ScopeLine zoom takeover and black fade while auto-sniping",
     Value = State.SuppressScopeCamera,
     Callback = function(v) State.SuppressScopeCamera = v end,
 })
 UI.AutoTargets = sec:Toggle({
-    Title = "Auto shoot special targets",
-    Desc = "Shoots ready StageGifts, open TreasureChestMouth and GoldMineRift",
+    Title = "Shoot gifts & rifts",
     Value = State.AutoShootTargets,
     Callback = function(v) State.AutoShootTargets = v end,
 })
 UI.SyncWatch = sec:Toggle({
     Title = "Sync HerdWatch",
-    Desc = "Keeps all reachable un-fogged stages subscribed for fast detection",
     Value = State.SyncHerdWatch,
     Callback = function(v) State.SyncHerdWatch = v end,
 })
 
-sec = colL:Section({ Title = "Smart Auto-Cycle", Opened = true })
+sec = colL:Section({ Title = "Auto-Cycle", Opened = true })
 UI.SmartCycle = sec:Toggle({
-    Title = "Enable smart auto-cycle",
-    Desc = "Rotates hunting, egg placing, pet equip/sell, and idle AFK training safely",
+    Title = "Enable auto-cycle",
+    Desc = "Rotates hunt, farm & AFK",
     Value = State.SmartAutoCycle,
     Callback = function(v)
         State.SmartAutoCycle = v
@@ -1513,8 +1507,7 @@ UI.SmartCycle = sec:Toggle({
     end,
 })
 UI.SmartAfkFallback = sec:Toggle({
-    Title = "AFK train when no match",
-    Desc = "Trains at AFK pad while waiting for targets; leaves pad when one spawns",
+    Title = "Idle AFK training",
     Value = State.SmartAfkFallback,
     Callback = function(v) State.SmartAfkFallback = v end,
 })
@@ -1531,10 +1524,9 @@ UI.EggThreshold = sec:Slider({
     Callback = function(v) State.SmartEggThreshold = v end,
 })
 
-sec = colR:Section({ Title = "Target Filters", Opened = true })
+sec = colR:Section({ Title = "Filters", Opened = true })
 UI.MissingOnly = sec:Toggle({
     Title = "Missing index only",
-    Desc = "Only targets animals not yet in UnlockedAnimals",
     Value = State.MissingIndexOnly,
     Callback = function(v) State.MissingIndexOnly = v end,
 })
@@ -1592,7 +1584,6 @@ UI.TargetMuts = sec:Dropdown({
 })
 UI.RequireMut = sec:Toggle({
     Title = "Require any mutation",
-    Desc = "Skips unmutated animals when enabled",
     Value = State.RequireMutation,
     Callback = function(v) State.RequireMutation = v end,
 })
@@ -1628,10 +1619,9 @@ UI.LuckyMode = sec:Dropdown({
     Callback = function(v) State.LuckySnipeMode = v end,
 })
 
-sec = colR:Section({ Title = "Scope & Vision Mods", Opened = false })
+sec = colR:Section({ Title = "Scope & Vision", Opened = false })
 UI.ClearFog = sec:Toggle({
-    Title = "Clear atmospheric fog & blur",
-    Desc = "Removes Atmosphere haze and DepthOfField blur for distant sniping",
+    Title = "Clear fog & blur",
     Value = State.ClearFogWalls,
     Callback = function(v)
         State.ClearFogWalls = v
@@ -1639,8 +1629,7 @@ UI.ClearFog = sec:Toggle({
     end,
 })
 UI.HideReachWall = sec:Toggle({
-    Title = "Hide ReachWall barrier",
-    Desc = "Makes the translucent range barrier invisible",
+    Title = "Hide ReachWall",
     Value = State.HideReachWall,
     Callback = function(v)
         State.HideReachWall = v
@@ -1684,7 +1673,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Live Target Radar", Opened = true })
+sec = tab:Section({ Title = "Target Radar", Opened = true })
 UI.ParaRadar = sec:Paragraph({
     Title = "Matching Animals in Range",
     Desc = "Scanning stages...",
@@ -1716,22 +1705,19 @@ UI.KpiFarm = tab:Stats({
 })
 local colL, colR = tab:Columns(2)
 
-local sec = colL:Section({ Title = "Pen & Eggs", Opened = true })
+local sec = colL:Section({ Title = "Farm & Eggs", Opened = true })
 UI.AutoEquipBest = sec:Toggle({
     Title = "Auto equip best",
-    Desc = "Equips highest earning animals cleanly",
     Value = State.AutoEquipBest,
     Callback = function(v) State.AutoEquipBest = v end,
 })
 UI.AutoPlaceEggs = sec:Toggle({
     Title = "Auto place eggs",
-    Desc = "Holds and places inventory eggs inside your farm plot bounds",
     Value = State.AutoPlaceEggs,
     Callback = function(v) State.AutoPlaceEggs = v end,
 })
 UI.AutoUpgradePen = sec:Toggle({
     Title = "Auto upgrade pen",
-    Desc = "Upgrades pen slots when Money >= next FarmUpgrade cost",
     Value = State.AutoUpgradePen,
     Callback = function(v) State.AutoUpgradePen = v end,
 })
@@ -1763,7 +1749,7 @@ sec:Button({
     end,
 })
 
-sec = colR:Section({ Title = "Smart Selling", Opened = true })
+sec = colR:Section({ Title = "Auto Sell", Opened = true })
 UI.AutoSellTrash = sec:Toggle({
     Title = "Auto sell trash",
     Value = State.AutoSellTrash,
@@ -1771,13 +1757,12 @@ UI.AutoSellTrash = sec:Toggle({
 })
 UI.AutoSellAll = sec:Toggle({
     Title = "Auto sell backpack",
-    Desc = "Calls SellAll periodically (keeps equipped, favorited and limited)",
     Value = State.AutoSellAll,
     Callback = function(v) State.AutoSellAll = v end,
 })
 UI.AutoSellBelow = sec:Toggle({
     Title = "Auto sell weak pets",
-    Desc = "Safely skips Equipped, Favorite, and Limited animals",
+    Desc = "Skips equipped, fav & limited",
     Value = State.AutoSellBelowCash,
     Callback = function(v) State.AutoSellBelowCash = v end,
 })
@@ -1803,7 +1788,7 @@ sec:Button({
     end,
 })
 
-sec = colL:Section({ Title = "Rewards & Dice Inventory", Opened = true })
+sec = colL:Section({ Title = "Rewards & Dice", Opened = true })
 UI.AutoOffline = sec:Toggle({
     Title = "Auto claim offline earnings",
     Value = State.AutoClaimOffline,
@@ -1839,19 +1824,18 @@ local colL, colR = tab:Columns(2)
 local sec = colL:Section({ Title = "AFK Training", Opened = true })
 UI.AutoAfkTrain = sec:Toggle({
     Title = "Auto AFK train",
-    Desc = "Moves to your AFK station and triggers PadPrompt cleanly",
     Value = State.AutoAfkTrain,
     Callback = function(v) State.AutoAfkTrain = v end,
 })
 UI.AutoAfkBoost = sec:Toggle({
-    Title = "Auto boost during training",
-    Desc = "Clicks the genuine in-game x2 boost tap button when it spawns (anti-ban safe)",
+    Title = "Auto boost (x2)",
+    Desc = "Safe in-game x2 button",
     Value = State.AutoAfkBoost,
     Callback = function(v) State.AutoAfkBoost = v end,
 })
 UI.AutoAfkUpgrade = sec:Toggle({
-    Title = "Auto upgrade AFK target",
-    Desc = "Upgrades safely after tutorial when Money >= price inside your station",
+    Title = "Auto upgrade target",
+    Desc = "Safe post-tutorial upgrade",
     Value = State.AutoAfkUpgrade,
     Callback = function(v) State.AutoAfkUpgrade = v end,
 })
@@ -1866,10 +1850,9 @@ sec:Button({
     end,
 })
 
-sec = colR:Section({ Title = "Gun Shop & Index Trails", Opened = true })
+sec = colR:Section({ Title = "Guns & Trails", Opened = true })
 UI.AutoBuyGun = sec:Toggle({
     Title = "Auto buy best gun",
-    Desc = "Moves onto GunShopPad when an upgrade is affordable, buys and returns",
     Value = State.AutoBuyGun,
     Callback = function(v) State.AutoBuyGun = v end,
 })
@@ -1903,7 +1886,7 @@ sec:Button({
     end,
 })
 
-sec = colR:Section({ Title = "Codes & Live Event Sign", Opened = false })
+sec = colR:Section({ Title = "Codes & Sign", Opened = false })
 local codeText = ""
 sec:Input({
     Title = "Promo code",
@@ -1946,10 +1929,9 @@ UI.KpiEvents = tab:Stats({
 })
 local colL, colR = tab:Columns(2)
 
-local sec = colL:Section({ Title = "Christmas Pass & Candy Shop", Opened = true })
+local sec = colL:Section({ Title = "Christmas Pass", Opened = true })
 UI.AutoPassQuests = sec:Toggle({
-    Title = "Auto claim pass quests",
-    Desc = "Claims finished hourly & daily quests automatically",
+    Title = "Auto claim quests",
     Value = State.AutoPassQuests,
     Callback = function(v) State.AutoPassQuests = v end,
 })
@@ -2003,21 +1985,19 @@ if #passShopOptions > 0 then
     })
 end
 
-sec = colR:Section({ Title = "Gold Mine & Goblin Altar", Opened = true })
+sec = colR:Section({ Title = "Gold Mine & Altar", Opened = true })
 UI.AutoAltar = sec:Toggle({
-    Title = "Auto collect goblin altar",
+    Title = "Auto collect altar",
     Value = State.AutoGoblinAltar,
     Callback = function(v) State.AutoGoblinAltar = v end,
 })
 UI.AutoShootRift = sec:Toggle({
-    Title = "Auto shoot Gold Mine Rift",
-    Desc = "Shoots GoldMineRift.RiftTarget automatically when open",
+    Title = "Auto shoot Mine Rift",
     Value = State.AutoShootRift,
     Callback = function(v) State.AutoShootRift = v end,
 })
 UI.ClearMineDark = sec:Toggle({
-    Title = "Disable mine cave darkness",
-    Desc = "Neutralizes dark cave LightingTakeover effects in Gold Mine",
+    Title = "Disable cave darkness",
     Value = State.ClearMineDarkness,
     Callback = function(v) State.ClearMineDarkness = v end,
 })
@@ -2066,16 +2046,14 @@ sec:Button({
     end,
 })
 
-sec = colR:Section({ Title = "World Bosses & Portals", Opened = true })
+sec = colR:Section({ Title = "Bosses & Portals", Opened = true })
 UI.AutoGoblinKing = sec:Toggle({
     Title = "Auto shoot Goblin King",
-    Desc = "Aims directly at the live GoblinKing model while boss event is active",
     Value = State.AutoGoblinKing,
     Callback = function(v) State.AutoGoblinKing = v end,
 })
 UI.AutoShootChest = sec:Toggle({
     Title = "Auto shoot Treasure Chest",
-    Desc = "Fires at TreasureChestMouth when the chest mouth opens",
     Value = State.AutoShootChest,
     Callback = function(v) State.AutoShootChest = v end,
 })
@@ -2099,10 +2077,9 @@ end
 do
 local tab = Window:Tab({ Title = "Visuals", Icon = "eye", Category = "World & Event" })
 local colL, colR = tab:Columns(2)
-local sec = colL:Section({ Title = "3D Workspace ESP", Opened = true })
+local sec = colL:Section({ Title = "ESP Overlays", Opened = true })
 UI.AnimalEsp = sec:Toggle({
-    Title = "Animal ESP (max 25 highlights)",
-    Desc = "Renders neon 3D outlines and distance tags on live HerdView animals",
+    Title = "Animal ESP",
     Value = State.AnimalEsp,
     Callback = function(v) State.AnimalEsp = v end,
 })
@@ -2113,25 +2090,22 @@ UI.EspMode = sec:Dropdown({
     Callback = function(v) State.EspMode = v end,
 })
 UI.EspLabels = sec:Toggle({
-    Title = "Show animal info tags",
-    Desc = "Displays name, rarity, mutation, cash/s, and stud distance",
+    Title = "Animal info tags",
     Value = State.EspLabels,
     Callback = function(v) State.EspLabels = v end,
 })
 UI.PlayerEsp = sec:Toggle({
     Title = "Player ESP",
-    Desc = "Highlights other players cleanly",
     Value = State.PlayerEsp,
     Callback = function(v) State.PlayerEsp = v end,
 })
 UI.TargetEsp = sec:Toggle({
     Title = "Special target ESP",
-    Desc = "Tags ready StageGifts, GoldMineRift and TreasureChestMouth",
     Value = State.TargetEsp,
     Callback = function(v) State.TargetEsp = v end,
 })
 
-sec = colR:Section({ Title = "Quick Teleports", Opened = true })
+sec = colR:Section({ Title = "Teleports", Opened = true })
 sec:Button({
     Title = "Home Pen",
     Callback = function()
@@ -2190,10 +2164,9 @@ sec:Button({
     end,
 })
 
-sec = colL:Section({ Title = "Rare Spawn Banner & Chime", Opened = true })
+sec = colL:Section({ Title = "Spawn Alerts", Opened = true })
 UI.SpawnAlertEnabled = sec:Toggle({
     Title = "Rare spawn alerts",
-    Desc = "Shows banner & sound when rare or mutated animals spawn",
     Value = State.SpawnAlertEnabled,
     Callback = function(v) State.SpawnAlertEnabled = v end,
 })
@@ -2226,10 +2199,9 @@ sec:Button({
     end,
 })
 
-sec = colR:Section({ Title = "Discord Webhook Alerts", Opened = false })
+sec = colR:Section({ Title = "Webhook", Opened = false })
 UI.WebhookEnabled = sec:Toggle({
     Title = "Catch alerts",
-    Desc = "Posts rare/mutated HerdKill catches to Discord webhook",
     Value = State.WebhookEnabled,
     Callback = function(v) State.WebhookEnabled = v end,
 })
@@ -2319,7 +2291,7 @@ end
 do
 local tab = Window:Tab({ Title = "Settings", Icon = "settings", Category = "System" })
 local colL, colR = tab:Columns(2)
-local sec = colL:Section({ Title = "Player, Movement & FPS", Opened = true })
+local sec = colL:Section({ Title = "Movement & FPS", Opened = true })
 UI.WalkSpeedEnabled = sec:Toggle({
     Title = "Custom walk speed",
     Value = State.WalkSpeedEnabled,
@@ -2385,7 +2357,6 @@ UI.TweenSpeed = sec:Slider({
 })
 UI.Noclip = sec:Toggle({
     Title = "Noclip",
-    Desc = "Passes cleanly through walls and fences while enabled",
     Value = State.Noclip,
     Callback = function(v)
         State.Noclip = v
@@ -2408,7 +2379,6 @@ UI.FlySpeed = sec:Slider({
 })
 UI.Fullbright = sec:Toggle({
     Title = "Fullbright",
-    Desc = "Brightens caves and shadows without breaking scene restore",
     Value = State.Fullbright,
     Callback = function(v)
         State.Fullbright = v
@@ -2417,7 +2387,6 @@ UI.Fullbright = sec:Toggle({
 })
 UI.PotatoMode = sec:Toggle({
     Title = "Potato FPS mode",
-    Desc = "Disables particles, shadows, and post-FX for smooth AFK",
     Value = State.PotatoMode,
     Callback = function(v)
         State.PotatoMode = v
@@ -2426,12 +2395,11 @@ UI.PotatoMode = sec:Toggle({
 })
 UI.AntiAfk = sec:Toggle({
     Title = "Anti AFK",
-    Desc = "Prevents 20-minute idle disconnect",
     Value = State.AntiAfk,
     Callback = function(v) State.AntiAfk = v end,
 })
 UI.HidePets = sec:Toggle({
-    Title = "Hide other players' pets (FPS boost)",
+    Title = "Hide others' pets",
     Value = State.HideOtherPets,
     Callback = function(v)
         State.HideOtherPets = v
@@ -2442,7 +2410,7 @@ UI.HidePets = sec:Toggle({
     end,
 })
 
-sec = colR:Section({ Title = "Glass UI, Protection & Server", Opened = true })
+sec = colR:Section({ Title = "Interface & Server", Opened = true })
 UI.Theme = sec:Dropdown({
     Title = "Theme",
     Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
@@ -2454,7 +2422,7 @@ UI.Theme = sec:Dropdown({
     end,
 })
 UI.UiTransparent = sec:Toggle({
-    Title = "Frosted glass transparency",
+    Title = "Glass transparency",
     Value = State.UiTransparent,
     Callback = function(v)
         State.UiTransparent = v
@@ -2482,8 +2450,7 @@ UI.ToggleKey = sec:Keybind({
     end,
 })
 UI.AntiStaff = sec:Toggle({
-    Title = "Anti-staff / admin detector",
-    Desc = "Alerts and guards automation when creator/admin joins",
+    Title = "Anti-staff guard",
     Value = State.AntiStaffEnabled,
     Callback = function(v) State.AntiStaffEnabled = v end,
 })
@@ -2541,7 +2508,7 @@ sec:Button({
     end,
 })
 
-UI.SecConfig = colR:Section({ Title = "Config & Lifecycle", Opened = true })
+UI.SecConfig = colR:Section({ Title = "Config", Opened = true })
 end
 
 local function serializeConfig()

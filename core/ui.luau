@@ -1,10 +1,10 @@
 --[[
-    VXNQR UI - Clean Developer-Grade Obsidian Bento Library
+    VXNQR UI - Minimalist Developer-Grade Obsidian Interface
     Features:
-      - Neutral dark charcoal surfaces (zero muddy purple/navy cast) + 1 crisp hero accent per theme
-      - Clean typography: TitilliumWeb (Headers), Montserrat (Body), RobotoMono (Metrics/Numbers)
-      - Monochrome high-contrast KPI tiles, quiet 1px borders, zero rainbow gradient noise
-      - Atomic Window:Reveal(), global Command Search, Segmented pills, smooth accordions
+      - Unified Montserrat typography (Regular / Medium / Bold, locally bundled)
+      - Clean grouped sections with borderless hover rows (zero nested card soup)
+      - Slim unified horizontal telemetry bar replacing bulky multi-card grids
+      - Atomic Window:Reveal(), global search, smooth accordions, frosted visibility
 ]]
 
 local Players = game:GetService("Players")
@@ -16,13 +16,11 @@ local RunService = game:GetService("RunService")
 local VxnqrUI = {}
 VxnqrUI.__index = VxnqrUI
 
-local FONT_DISPLAY = "rbxasset://fonts/families/TitilliumWeb.json"
-local FONT_UI = "rbxasset://fonts/families/Montserrat.json"
-local FONT_MONO = "rbxasset://fonts/families/RobotoMono.json"
+local FONT_MAIN = "rbxasset://fonts/families/Montserrat.json"
 
-local function applyFont(lbl, familyJson, weight, fallbackEnum)
+local function applyFont(lbl, weight, fallbackEnum)
     local ok = pcall(function()
-        lbl.FontFace = Font.new(familyJson, weight)
+        lbl.FontFace = Font.new(FONT_MAIN, weight)
     end)
     if not ok and fallbackEnum then
         lbl.Font = fallbackEnum
@@ -226,16 +224,16 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         local card = make("Frame", {
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
+            BorderSizePixel = 0,
             LayoutOrder = nextOrderFn(),
             Parent = parentList,
         })
-        round(card, 8)
-        local st = make("UIStroke", { Thickness = 1, Transparency = 0.45, Parent = card })
-        pad(card, 12, 12, 9, 10)
-        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = card })
+        round(card, 6)
+        pad(card, 8, 8, 7, 8)
+        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = card })
         local pTitle = make("TextLabel", {
             Text = tostring(pOpts.Title or ""),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
@@ -243,10 +241,10 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             LayoutOrder = 1,
             Parent = card,
         })
-        applyFont(pTitle, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        applyFont(pTitle, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
         local pDesc = make("TextLabel", {
             Text = tostring(pOpts.Desc or ""),
-            TextSize = 12,
+            TextSize = 11,
             TextWrapped = true,
             TextXAlignment = Enum.TextXAlignment.Left,
             Size = UDim2.new(1, 0, 0, 0),
@@ -255,11 +253,10 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             LayoutOrder = 2,
             Parent = card,
         })
-        applyFont(pDesc, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+        applyFont(pDesc, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
         bindTheme(function(t)
-            card.BackgroundColor3 = t.Row
-            card.BackgroundTransparency = surfaceAlpha(0.06)
-            st.Color = t.Border
+            card.BackgroundColor3 = t.Bg
+            card.BackgroundTransparency = surfaceAlpha(0.28)
             pTitle.TextColor3 = t.Text
             pDesc.TextColor3 = t.Muted
         end)
@@ -275,44 +272,47 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         local val = gOpts.Value == true
         local hasDesc = type(gOpts.Desc) == "string" and gOpts.Desc ~= ""
         local row = make("TextButton", {
-            Size = UDim2.new(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
+            Size = UDim2.new(1, 0, 0, if hasDesc then 0 else 32),
+            AutomaticSize = if hasDesc then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
             LayoutOrder = nextOrderFn(),
             Parent = parentList,
         })
-        round(row, 8)
+        round(row, 6)
         local rScale = make("UIScale", { Scale = 1, Parent = row })
-        local rStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = row })
 
         local textCol = make("Frame", {
-            Size = UDim2.new(1, -60, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
+            Size = if hasDesc then UDim2.new(1, -50, 0, 0) else UDim2.new(1, -50, 1, 0),
+            AutomaticSize = if hasDesc then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
+            Position = UDim2.fromOffset(0, 0),
             BackgroundTransparency = 1,
             Parent = row,
         })
-        pad(textCol, 10, 4, if hasDesc then 8 else 10, if hasDesc then 8 else 10)
-        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = textCol })
+        pad(textCol, 8, 4, if hasDesc then 6 else 0, if hasDesc then 6 else 0)
+        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 1), Parent = textCol })
 
         local lbl = make("TextLabel", {
             Text = tostring(gOpts.Title or "Toggle"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
-            TextWrapped = true,
-            Size = UDim2.new(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
+            TextWrapped = hasDesc,
+            TextTruncate = if hasDesc then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd,
+            Size = if hasDesc then UDim2.new(1, 0, 0, 0) else UDim2.fromScale(1, 1),
+            AutomaticSize = if hasDesc then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
             BackgroundTransparency = 1,
             LayoutOrder = 1,
             Parent = textCol,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
 
         local descLbl
         if hasDesc then
             descLbl = make("TextLabel", {
                 Text = gOpts.Desc,
-                TextSize = 11,
+                TextSize = 10,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextWrapped = true,
                 Size = UDim2.new(1, 0, 0, 0),
@@ -321,43 +321,43 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 LayoutOrder = 2,
                 Parent = textCol,
             })
-            applyFont(descLbl, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+            applyFont(descLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
         end
 
         local trackFrame = make("Frame", {
-            Size = UDim2.fromOffset(38, 20),
-            Position = UDim2.new(1, -10, 0.5, 0),
+            Size = UDim2.fromOffset(34, 18),
+            Position = UDim2.new(1, -8, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5),
+            BorderSizePixel = 0,
             Parent = row,
         })
-        round(trackFrame, 10)
+        round(trackFrame, 9)
         local thumb = make("Frame", {
-            Size = UDim2.fromOffset(14, 14),
-            Position = UDim2.new(0, if val then 21 else 3, 0.5, 0),
+            Size = UDim2.fromOffset(12, 12),
+            Position = UDim2.new(0, if val then 19 else 3, 0.5, 0),
             AnchorPoint = Vector2.new(0, 0.5),
+            BorderSizePixel = 0,
             Parent = trackFrame,
         })
-        round(thumb, 7)
+        round(thumb, 6)
 
         local function paint(animated)
             local t = win.Theme
-            row.BackgroundColor3 = t.Row
-            row.BackgroundTransparency = surfaceAlpha(0.04)
-            rStroke.Color = t.Border
+            row.BackgroundColor3 = t.RowHover
             lbl.TextColor3 = t.Text
             if descLbl then descLbl.TextColor3 = t.Muted end
             local trackCol = if val then t.Accent else t.Border
-            local thumbPos = UDim2.new(0, if val then 21 else 3, 0.5, 0)
+            local thumbPos = UDim2.new(0, if val then 19 else 3, 0.5, 0)
             thumb.BackgroundColor3 = t.Text
             if animated then
                 tween(trackFrame, FAST_TWEEN, { BackgroundColor3 = trackCol })
-                tween(thumb, MICRO_TWEEN, { Size = UDim2.fromOffset(17, 14) })
+                tween(thumb, MICRO_TWEEN, { Size = UDim2.fromOffset(15, 12) })
                 tween(thumb, FAST_TWEEN, { Position = thumbPos })
-                task.delay(0.10, function() tween(thumb, POP_TWEEN, { Size = UDim2.fromOffset(14, 14) }) end)
+                task.delay(0.10, function() tween(thumb, POP_TWEEN, { Size = UDim2.fromOffset(12, 12) }) end)
             else
                 trackFrame.BackgroundColor3 = trackCol
                 thumb.Position = thumbPos
-                thumb.Size = UDim2.fromOffset(14, 14)
+                thumb.Size = UDim2.fromOffset(12, 12)
             end
         end
         bindTheme(function() paint(false) end)
@@ -373,16 +373,14 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         function api:Get() return val end
 
         row.MouseEnter:Connect(function()
-            tween(row, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = surfaceAlpha(0) })
-            tween(rStroke, FAST_TWEEN, { Transparency = 0.25 })
+            tween(row, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = surfaceAlpha(0.18) })
         end)
         row.MouseLeave:Connect(function()
-            tween(row, FAST_TWEEN, { BackgroundColor3 = win.Theme.Row, BackgroundTransparency = surfaceAlpha(0.04) })
-            tween(rStroke, FAST_TWEEN, { Transparency = 0.72 })
+            tween(row, FAST_TWEEN, { BackgroundTransparency = 1 })
         end)
         row.Activated:Connect(function()
-            tween(rScale, MICRO_TWEEN, { Scale = 0.985 })
-            task.delay(0.09, function() tween(rScale, POP_TWEEN, { Scale = 1 }) end)
+            tween(rScale, MICRO_TWEEN, { Scale = 0.99 })
+            task.delay(0.08, function() tween(rScale, POP_TWEEN, { Scale = 1 }) end)
             api:Set(not val, false)
         end)
         registerSearch(gOpts.Title, row)
@@ -393,29 +391,29 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         bOpts = bOpts or {}
         local isPrimary = bOpts.Primary == true
         local btn = make("TextButton", {
-            Size = UDim2.new(1, 0, 0, 36),
+            Size = UDim2.new(1, 0, 0, 32),
             Text = "",
             AutoButtonColor = false,
+            BorderSizePixel = 0,
             LayoutOrder = nextOrderFn(),
             Parent = parentList,
         })
-        round(btn, 8)
+        round(btn, 6)
         local bScale = make("UIScale", { Scale = 1, Parent = btn })
-        local bStroke = make("UIStroke", { Thickness = 1, Transparency = if isPrimary then 0.2 else 0.70, Parent = btn })
         local bLbl = make("TextLabel", {
             Text = tostring(bOpts.Title or "Action"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(0, 10, 0, 0),
-            Size = UDim2.new(1, -36, 1, 0),
+            Position = UDim2.new(0, 8, 0, 0),
+            Size = UDim2.new(1, -30, 1, 0),
             BackgroundTransparency = 1,
             Parent = btn,
         })
-        applyFont(bLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(bLbl, if isPrimary then Enum.FontWeight.Bold else Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
         local bIcon = make("ImageLabel", {
-            Size = UDim2.fromOffset(14, 14),
-            Position = UDim2.new(1, -12, 0.5, 0),
+            Size = UDim2.fromOffset(13, 13),
+            Position = UDim2.new(1, -8, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5),
             BackgroundTransparency = 1,
             ScaleType = Enum.ScaleType.Fit,
@@ -423,8 +421,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         })
         bindTheme(function(t)
             btn.BackgroundColor3 = if isPrimary then t.Accent else t.Row
-            btn.BackgroundTransparency = if isPrimary then 0.04 else surfaceAlpha(0.04)
-            bStroke.Color = if isPrimary then t.AccentLight else t.Border
+            btn.BackgroundTransparency = if isPrimary then 0.04 else surfaceAlpha(0.24)
             bLbl.TextColor3 = t.Text
             bIcon.ImageColor3 = if isPrimary then t.Text else t.Muted
         end)
@@ -432,22 +429,20 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         btn.MouseEnter:Connect(function()
             tween(btn, FAST_TWEEN, {
                 BackgroundColor3 = if isPrimary then win.Theme.AccentLight else win.Theme.RowHover,
-                BackgroundTransparency = 0.02,
+                BackgroundTransparency = if isPrimary then 0.02 else surfaceAlpha(0.10),
             })
-            tween(bStroke, FAST_TWEEN, { Transparency = 0.20 })
-            tween(bIcon, FAST_TWEEN, { Position = UDim2.new(1, -8, 0.5, 0) })
+            tween(bIcon, FAST_TWEEN, { Position = UDim2.new(1, -6, 0.5, 0) })
         end)
         btn.MouseLeave:Connect(function()
             tween(btn, FAST_TWEEN, {
                 BackgroundColor3 = if isPrimary then win.Theme.Accent else win.Theme.Row,
-                BackgroundTransparency = if isPrimary then 0.04 else surfaceAlpha(0.04),
+                BackgroundTransparency = if isPrimary then 0.04 else surfaceAlpha(0.24),
             })
-            tween(bStroke, FAST_TWEEN, { Transparency = if isPrimary then 0.2 else 0.70 })
-            tween(bIcon, FAST_TWEEN, { Position = UDim2.new(1, -12, 0.5, 0) })
+            tween(bIcon, FAST_TWEEN, { Position = UDim2.new(1, -8, 0.5, 0) })
         end)
         btn.Activated:Connect(function()
-            tween(bScale, MICRO_TWEEN, { Scale = 0.975 })
-            task.delay(0.09, function() tween(bScale, POP_TWEEN, { Scale = 1 }) end)
+            tween(bScale, MICRO_TWEEN, { Scale = 0.98 })
+            task.delay(0.08, function() tween(bScale, POP_TWEEN, { Scale = 1 }) end)
             if bOpts.Callback then task.spawn(pcall, bOpts.Callback) end
         end)
         registerSearch(bOpts.Title, btn)
@@ -463,62 +458,65 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         local cur = math.clamp(vCfg.Default or minV, minV, maxV)
 
         local row = make("Frame", {
-            Size = UDim2.new(1, 0, 0, 50),
+            Size = UDim2.new(1, 0, 0, 44),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
             LayoutOrder = nextOrderFn(),
             Parent = parentList,
         })
-        round(row, 8)
-        local rowStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = row })
+        round(row, 6)
         local lbl = make("TextLabel", {
             Text = tostring(sOpts.Title or "Value"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(0, 10, 0, 6),
-            Size = UDim2.new(1, -78, 0, 18),
+            Position = UDim2.new(0, 8, 0, 4),
+            Size = UDim2.new(1, -68, 0, 18),
             BackgroundTransparency = 1,
             Parent = row,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
 
         local valBox = make("TextBox", {
             Text = tostring(cur),
             TextSize = 11,
             TextXAlignment = Enum.TextXAlignment.Center,
-            Position = UDim2.new(1, -10, 0, 5),
+            Position = UDim2.new(1, -8, 0, 4),
             AnchorPoint = Vector2.new(1, 0),
-            Size = UDim2.fromOffset(56, 20),
+            Size = UDim2.fromOffset(48, 18),
             ClearTextOnFocus = false,
             Parent = row,
         })
-        applyFont(valBox, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        applyFont(valBox, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
         round(valBox, 5)
-        local valStroke = make("UIStroke", { Thickness = 1, Transparency = 0.45, Parent = valBox })
+        local valStroke = make("UIStroke", { Thickness = 1, Transparency = 0.58, Parent = valBox })
 
         local hitArea = make("TextButton", {
-            Size = UDim2.new(1, -20, 0, 18),
-            Position = UDim2.new(0, 10, 0, 28),
+            Size = UDim2.new(1, -16, 0, 16),
+            Position = UDim2.new(0, 8, 0, 24),
             Text = "",
             BackgroundTransparency = 1,
             AutoButtonColor = false,
             Parent = row,
         })
         local rail = make("Frame", {
-            Size = UDim2.new(1, 0, 0, 5),
+            Size = UDim2.new(1, 0, 0, 4),
             Position = UDim2.fromScale(0, 0.5),
             AnchorPoint = Vector2.new(0, 0.5),
+            BorderSizePixel = 0,
             Parent = hitArea,
         })
-        round(rail, 3)
-        local fill = make("Frame", { Size = UDim2.fromScale(0, 1), Parent = rail })
-        round(fill, 3)
+        round(rail, 2)
+        local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BorderSizePixel = 0, Parent = rail })
+        round(fill, 2)
         local knob = make("Frame", {
-            Size = UDim2.fromOffset(12, 12),
+            Size = UDim2.fromOffset(10, 10),
             Position = UDim2.fromScale(0, 0.5),
             AnchorPoint = Vector2.new(0.5, 0.5),
+            BorderSizePixel = 0,
             Parent = rail,
         })
-        round(knob, 8)
+        round(knob, 6)
         local knobHalo = make("UIStroke", { Thickness = 2, Transparency = 1, Parent = knob })
 
         local function formatStep(v)
@@ -542,16 +540,14 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         applyVisual(cur, false)
 
         function api._setKnobActive(on)
-            tween(knob, FAST_TWEEN, { Size = UDim2.fromOffset(if on then 15 else 12, if on then 15 else 12) })
+            tween(knob, FAST_TWEEN, { Size = UDim2.fromOffset(if on then 13 else 10, if on then 13 else 10) })
             tween(knobHalo, FAST_TWEEN, { Transparency = if on then 0.35 else 1 })
         end
 
         bindTheme(function(t)
-            row.BackgroundColor3 = t.Row
-            row.BackgroundTransparency = surfaceAlpha(0.04)
-            rowStroke.Color = t.Border
+            row.BackgroundColor3 = t.RowHover
             lbl.TextColor3 = t.Text
-            valBox.BackgroundColor3 = t.Card
+            valBox.BackgroundColor3 = t.Bg
             valBox.TextColor3 = t.AccentLight or t.Accent
             valStroke.Color = t.Border
             rail.BackgroundColor3 = t.Border
@@ -559,6 +555,9 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             knob.BackgroundColor3 = t.Text
             knobHalo.Color = t.Accent
         end)
+
+        row.MouseEnter:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = surfaceAlpha(0.24) }) end)
+        row.MouseLeave:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = 1 }) end)
 
         function api:Set(v, silent, instantDrag)
             local n = tonumber(v) or minV
@@ -579,7 +578,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
 
         valBox.Focused:Connect(function() tween(valStroke, FAST_TWEEN, { Color = win.Theme.Accent, Transparency = 0.05 }) end)
         valBox.FocusLost:Connect(function()
-            tween(valStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.45 })
+            tween(valStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.58 })
             local typed = tonumber(valBox.Text)
             if typed then api:Set(typed, false, false) else valBox.Text = formatStep(cur) end
         end)
@@ -600,33 +599,32 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
     function container:Input(iOpts)
         iOpts = iOpts or {}
         local cur = tostring(iOpts.Value or "")
-        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 40), LayoutOrder = nextOrderFn(), Parent = parentList })
-        round(row, 8)
-        local rowStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = row })
+        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nextOrderFn(), Parent = parentList })
+        round(row, 6)
         local lbl = make("TextLabel", {
             Text = tostring(iOpts.Title or "Input"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(0, 10, 0, 0),
-            Size = UDim2.new(0.46, -10, 1, 0),
+            Position = UDim2.new(0, 8, 0, 0),
+            Size = UDim2.new(0.46, -8, 1, 0),
             BackgroundTransparency = 1,
             Parent = row,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
         local boxWrap = make("Frame", {
-            Size = UDim2.new(0.52, -14, 0, 26),
-            Position = UDim2.new(1, -10, 0.5, 0),
+            Size = UDim2.new(0.52, -10, 0, 24),
+            Position = UDim2.new(1, -8, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5),
             Parent = row,
         })
-        round(boxWrap, 6)
-        local boxStroke = make("UIStroke", { Thickness = 1, Transparency = 0.4, Parent = boxWrap })
+        round(boxWrap, 5)
+        local boxStroke = make("UIStroke", { Thickness = 1, Transparency = 0.55, Parent = boxWrap })
         local box = make("TextBox", {
-            Size = UDim2.new(1, -12, 1, 0),
-            Position = UDim2.fromOffset(6, 0),
+            Size = UDim2.new(1, -10, 1, 0),
+            Position = UDim2.fromOffset(5, 0),
             BackgroundTransparency = 1,
-            TextSize = 12,
+            TextSize = 11,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
             ClearTextOnFocus = false,
@@ -634,20 +632,20 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             PlaceholderText = tostring(iOpts.Placeholder or ""),
             Parent = boxWrap,
         })
-        applyFont(box, FONT_MONO, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+        applyFont(box, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
         bindTheme(function(t)
-            row.BackgroundColor3 = t.Row
-            row.BackgroundTransparency = surfaceAlpha(0.04)
-            rowStroke.Color = t.Border
+            row.BackgroundColor3 = t.RowHover
             lbl.TextColor3 = t.Text
-            boxWrap.BackgroundColor3 = t.Card
+            boxWrap.BackgroundColor3 = t.Bg
             boxStroke.Color = t.Border
             box.TextColor3 = t.Text
             box.PlaceholderColor3 = t.Muted
         end)
+        row.MouseEnter:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = surfaceAlpha(0.24) }) end)
+        row.MouseLeave:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = 1 }) end)
         box.Focused:Connect(function() tween(boxStroke, FAST_TWEEN, { Color = win.Theme.Accent, Transparency = 0.05 }) end)
         box.FocusLost:Connect(function()
-            tween(boxStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.4 })
+            tween(boxStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.55 })
             cur = box.Text
             if iOpts.Callback then task.spawn(pcall, iOpts.Callback, cur) end
         end)
@@ -665,41 +663,40 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
     function container:Keybind(kOpts)
         kOpts = kOpts or {}
         local curName = tostring(kOpts.Value or "RightShift")
-        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 38), LayoutOrder = nextOrderFn(), Parent = parentList })
-        round(row, 8)
-        local rowStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = row })
+        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nextOrderFn(), Parent = parentList })
+        round(row, 6)
         local lbl = make("TextLabel", {
             Text = tostring(kOpts.Title or "Keybind"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(0, 10, 0, 0),
-            Size = UDim2.new(1, -108, 1, 0),
+            Position = UDim2.new(0, 8, 0, 0),
+            Size = UDim2.new(1, -96, 1, 0),
             BackgroundTransparency = 1,
             Parent = row,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
         local pill = make("TextButton", {
-            Size = UDim2.fromOffset(88, 24),
-            Position = UDim2.new(1, -10, 0.5, 0),
+            Size = UDim2.fromOffset(78, 22),
+            Position = UDim2.new(1, -8, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5),
             Text = curName,
-            TextSize = 11,
+            TextSize = 10,
             AutoButtonColor = false,
             Parent = row,
         })
-        applyFont(pill, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansMedium)
-        round(pill, 6)
-        local pillStroke = make("UIStroke", { Thickness = 1, Transparency = 0.45, Parent = pill })
+        applyFont(pill, Enum.FontWeight.Bold, Enum.Font.BuilderSansMedium)
+        round(pill, 5)
+        local pillStroke = make("UIStroke", { Thickness = 1, Transparency = 0.55, Parent = pill })
         bindTheme(function(t)
-            row.BackgroundColor3 = t.Row
-            row.BackgroundTransparency = surfaceAlpha(0.04)
-            rowStroke.Color = t.Border
+            row.BackgroundColor3 = t.RowHover
             lbl.TextColor3 = t.Text
-            pill.BackgroundColor3 = t.Card
+            pill.BackgroundColor3 = t.Bg
             pill.TextColor3 = t.AccentLight or t.Accent
             pillStroke.Color = t.Border
         end)
+        row.MouseEnter:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = surfaceAlpha(0.24) }) end)
+        row.MouseLeave:Connect(function() tween(row, FAST_TWEEN, { BackgroundTransparency = 1 }) end)
         local api = { Value = curName, KeyCode = Enum.KeyCode[curName], OnPress = kOpts.OnPress }
         table.insert(win.Keybinds, api)
         function api:Set(keyName, silent)
@@ -707,7 +704,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             self.Value = curName
             self.KeyCode = Enum.KeyCode[curName]
             pill.Text = curName
-            tween(pillStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.45 })
+            tween(pillStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.55 })
             if not silent and kOpts.Callback then task.spawn(pcall, kOpts.Callback, curName) end
         end
         pill.Activated:Connect(function()
@@ -729,22 +726,21 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             if tostring(v) == tostring(selected) then selectedIdx = i break end
         end
 
-        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 62), LayoutOrder = nextOrderFn(), Parent = parentList })
-        round(row, 8)
-        local rowStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = row })
+        local row = make("Frame", { Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = nextOrderFn(), Parent = parentList })
+        round(row, 6)
         local lbl = make("TextLabel", {
             Text = tostring(sgOpts.Title or "Mode"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
-            Position = UDim2.new(0, 10, 0, 6),
-            Size = UDim2.new(1, -20, 0, 16),
+            Position = UDim2.new(0, 8, 0, 4),
+            Size = UDim2.new(1, -16, 0, 16),
             BackgroundTransparency = 1,
             Parent = row,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
-        local track = make("Frame", { Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 0, 27), Parent = row })
-        round(track, 7)
-        local trackStroke = make("UIStroke", { Thickness = 1, Transparency = 0.5, Parent = track })
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        local track = make("Frame", { Size = UDim2.new(1, -16, 0, 26), Position = UDim2.new(0, 8, 0, 23), Parent = row })
+        round(track, 6)
+        local trackStroke = make("UIStroke", { Thickness = 1, Transparency = 0.58, Parent = track })
 
         local activePill = make("Frame", {
             Size = UDim2.new(1 / nOpts, -4, 1, -4),
@@ -752,16 +748,14 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             ZIndex = 1,
             Parent = track,
         })
-        round(activePill, 5)
+        round(activePill, 4)
 
         local segBtns = {}
         local function paintSeg(animated)
             local t = win.Theme
-            row.BackgroundColor3 = t.Row
-            row.BackgroundTransparency = surfaceAlpha(0.04)
-            rowStroke.Color = t.Border
+            row.BackgroundColor3 = t.RowHover
             lbl.TextColor3 = t.Text
-            track.BackgroundColor3 = t.Card
+            track.BackgroundColor3 = t.Bg
             trackStroke.Color = t.Border
             activePill.BackgroundColor3 = t.Accent
             local targetPos = UDim2.new((selectedIdx - 1) / nOpts, 2, 0, 2)
@@ -785,7 +779,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 ZIndex = 2,
                 Parent = track,
             })
-            applyFont(b, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+            applyFont(b, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
             segBtns[i] = b
             b.Activated:Connect(function() api:Select(sVal, false) end)
         end
@@ -820,36 +814,36 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             selectedSingle = dOpts.Value or values[1]
         end
 
-        local wrap = make("Frame", { Size = UDim2.new(1, 0, 0, 38), ClipsDescendants = true, LayoutOrder = nextOrderFn(), Parent = parentList })
-        round(wrap, 8)
-        local wrapStroke = make("UIStroke", { Thickness = 1, Transparency = 0.72, Parent = wrap })
-        local header = make("TextButton", { Size = UDim2.new(1, 0, 0, 38), Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Parent = wrap })
+        local wrap = make("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = nextOrderFn(), Parent = parentList })
+        round(wrap, 6)
+        local wrapStroke = make("UIStroke", { Thickness = 1, Transparency = 1, Parent = wrap })
+        local header = make("TextButton", { Size = UDim2.new(1, 0, 0, 32), Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Parent = wrap })
         local lbl = make("TextLabel", {
             Text = tostring(dOpts.Title or "Select"),
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(0, 10, 0, 0),
-            Size = UDim2.new(0.48, -10, 1, 0),
+            Position = UDim2.new(0, 8, 0, 0),
+            Size = UDim2.new(0.48, -8, 1, 0),
             BackgroundTransparency = 1,
             Parent = header,
         })
-        applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
         local curLbl = make("TextLabel", {
             Text = "",
-            TextSize = 12,
+            TextSize = 11,
             TextXAlignment = Enum.TextXAlignment.Right,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            Position = UDim2.new(1, -28, 0, 0),
+            Position = UDim2.new(1, -24, 0, 0),
             AnchorPoint = Vector2.new(1, 0),
-            Size = UDim2.new(0.5, -24, 1, 0),
+            Size = UDim2.new(0.5, -20, 1, 0),
             BackgroundTransparency = 1,
             Parent = header,
         })
-        applyFont(curLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSans)
+        applyFont(curLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSans)
         local chev = make("ImageLabel", {
-            Size = UDim2.fromOffset(14, 14),
-            Position = UDim2.new(1, -10, 0.5, 0),
+            Size = UDim2.fromOffset(12, 12),
+            Position = UDim2.new(1, -8, 0.5, 0),
             AnchorPoint = Vector2.new(1, 0.5),
             BackgroundTransparency = 1,
             ScaleType = Enum.ScaleType.Fit,
@@ -858,14 +852,14 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         local bodyList = make("Frame", {
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
-            Position = UDim2.fromOffset(0, 38),
+            Position = UDim2.fromOffset(0, 32),
             BackgroundTransparency = 1,
             Parent = wrap,
         })
-        pad(bodyList, 8, 8, 2, 8)
-        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = bodyList })
+        pad(bodyList, 6, 6, 2, 6)
+        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = bodyList })
 
-        local optListH = math.max(30, math.min(#values * 29, 132))
+        local optListH = math.max(28, math.min(#values * 26, 124))
         local optScroll = make("ScrollingFrame", {
             Size = UDim2.new(1, 0, 0, optListH),
             BackgroundTransparency = 1,
@@ -876,7 +870,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             LayoutOrder = 2,
             Parent = bodyList,
         })
-        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3), Parent = optScroll })
+        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = optScroll })
 
         local isOpen, builtRows = false, false
         local rowButtons = {}
@@ -898,7 +892,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             local t = win.Theme
             for vKey, info in pairs(rowButtons) do
                 local on = if multi then selectedSet[vKey] == true else (selectedSingle == vKey)
-                local targetBg = if on then t.AccentSoft else t.Card
+                local targetBg = if on then t.AccentSoft else t.Bg
                 info.Bar.BackgroundColor3 = t.Accent
                 if animated then
                     tween(info.Btn, FAST_TWEEN, { BackgroundColor3 = targetBg })
@@ -912,15 +906,15 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         end
 
         bindTheme(function(t)
-            wrap.BackgroundColor3 = t.Row
-            wrap.BackgroundTransparency = surfaceAlpha(0.04)
+            wrap.BackgroundColor3 = if isOpen then t.Bg else t.RowHover
+            wrap.BackgroundTransparency = if isOpen then surfaceAlpha(0.06) else 1
             wrapStroke.Color = if isOpen then t.Accent else t.Border
             lbl.TextColor3 = t.Text
             curLbl.TextColor3 = t.AccentLight or t.Accent
             chev.ImageColor3 = t.Muted
             optScroll.ScrollBarImageColor3 = t.Border
             if searchBox and searchBox.Parent then
-                searchBox.BackgroundColor3 = t.Card
+                searchBox.BackgroundColor3 = t.Row
                 searchBox.TextColor3 = t.Text
                 searchBox.PlaceholderColor3 = t.Muted
             end
@@ -937,20 +931,20 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             builtRows = true
             if #values > 8 then
                 searchBox = make("TextBox", {
-                    Size = UDim2.new(1, 0, 0, 26),
-                    BackgroundColor3 = win.Theme.Card,
+                    Size = UDim2.new(1, 0, 0, 24),
+                    BackgroundColor3 = win.Theme.Row,
                     TextColor3 = win.Theme.Text,
                     PlaceholderColor3 = win.Theme.Muted,
-                    PlaceholderText = "Filter options",
-                    TextSize = 12,
+                    PlaceholderText = "Filter",
+                    TextSize = 11,
                     ClearTextOnFocus = false,
                     Text = "",
                     LayoutOrder = 1,
                     Parent = bodyList,
                 })
-                applyFont(searchBox, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
-                round(searchBox, 6)
-                pad(searchBox, 8, 8, 0, 0)
+                applyFont(searchBox, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+                round(searchBox, 5)
+                pad(searchBox, 7, 7, 0, 0)
                 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
                     local q = string.lower(searchBox.Text or "")
                     for _, info in pairs(rowButtons) do
@@ -960,10 +954,10 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             end
             for idx, val in ipairs(values) do
                 local sVal = tostring(val)
-                local ob = make("TextButton", { Size = UDim2.new(1, 0, 0, 26), Text = "", AutoButtonColor = false, LayoutOrder = idx, Parent = optScroll })
-                round(ob, 6)
+                local ob = make("TextButton", { Size = UDim2.new(1, 0, 0, 24), Text = "", AutoButtonColor = false, LayoutOrder = idx, Parent = optScroll })
+                round(ob, 5)
                 local obBar = make("Frame", {
-                    Size = UDim2.fromOffset(3, 14),
+                    Size = UDim2.fromOffset(3, 12),
                     Position = UDim2.new(0, 4, 0.5, 0),
                     AnchorPoint = Vector2.new(0, 0.5),
                     BorderSizePixel = 0,
@@ -973,15 +967,15 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 round(obBar, 2)
                 local ol = make("TextLabel", {
                     Text = sVal,
-                    TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(12, 0),
-                    Size = UDim2.new(1, -20, 1, 0),
+                    Position = UDim2.fromOffset(11, 0),
+                    Size = UDim2.new(1, -18, 1, 0),
                     BackgroundTransparency = 1,
                     Parent = ob,
                 })
-                applyFont(ol, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+                applyFont(ol, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
                 rowButtons[sVal] = { Btn = ob, Lbl = ol, Bar = obBar, Lower = string.lower(sVal) }
                 ob.MouseEnter:Connect(function()
                     local on = if multi then selectedSet[sVal] == true else (selectedSingle == sVal)
@@ -989,7 +983,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 end)
                 ob.MouseLeave:Connect(function()
                     local on = if multi then selectedSet[sVal] == true else (selectedSingle == sVal)
-                    tween(ob, FAST_TWEEN, { BackgroundColor3 = if on then win.Theme.AccentSoft else win.Theme.Card })
+                    tween(ob, FAST_TWEEN, { BackgroundColor3 = if on then win.Theme.AccentSoft else win.Theme.Bg })
                 end)
                 ob.Activated:Connect(function()
                     if multi then
@@ -1012,9 +1006,9 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         function api:Close()
             if not isOpen then return end
             isOpen = false
-            tween(wrap, FAST_TWEEN, { Size = UDim2.new(1, 0, 0, 38) })
+            tween(wrap, FAST_TWEEN, { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1 })
             tween(chev, FAST_TWEEN, { Rotation = 0 })
-            tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 0.72 })
+            tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 1 })
         end
 
         function api:Select(valOrList, silent)
@@ -1040,8 +1034,8 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         end
         api.Set = api.Select
 
-        header.MouseEnter:Connect(function() if not isOpen then tween(wrapStroke, FAST_TWEEN, { Transparency = 0.35 }) end end)
-        header.MouseLeave:Connect(function() if not isOpen then tween(wrapStroke, FAST_TWEEN, { Transparency = 0.72 }) end end)
+        header.MouseEnter:Connect(function() if not isOpen then tween(wrap, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = surfaceAlpha(0.18) }) end end)
+        header.MouseLeave:Connect(function() if not isOpen then tween(wrap, FAST_TWEEN, { BackgroundTransparency = 1 }) end end)
         header.Activated:Connect(function()
             if isOpen then
                 api:Close()
@@ -1049,10 +1043,11 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 for _, other in ipairs(win.OpenDropdowns) do if other ~= api then pcall(other.Close, other) end end
                 buildRowsLazy()
                 isOpen = true
-                local extra = optListH + 12 + (if searchBox then 32 else 0)
-                tween(wrap, MED_TWEEN, { Size = UDim2.new(1, 0, 0, 38 + extra) })
+                local extra = optListH + 10 + (if searchBox then 28 else 0)
+                wrap.BackgroundColor3 = win.Theme.Bg
+                tween(wrap, MED_TWEEN, { Size = UDim2.new(1, 0, 0, 32 + extra), BackgroundTransparency = surfaceAlpha(0.06) })
                 tween(chev, FAST_TWEEN, { Rotation = 180 })
-                tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Accent, Transparency = 0.20 })
+                tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Accent, Transparency = 0.45 })
             end
         end)
         registerSearch(dOpts.Title, wrap)
@@ -1078,12 +1073,12 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
         LayoutOrder = nextOrderFn(),
         Parent = hostList,
     })
-    round(card, 10)
-    local cardStroke = make("UIStroke", { Thickness = 1, Transparency = 0.35, Parent = card })
+    round(card, 9)
+    local cardStroke = make("UIStroke", { Thickness = 1, Transparency = 0.48, Parent = card })
     make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = card })
 
     local hdr = make("TextButton", {
-        Size = UDim2.new(1, 0, 0, 36),
+        Size = UDim2.new(1, 0, 0, 32),
         Text = "",
         BackgroundTransparency = 1,
         AutoButtonColor = false,
@@ -1092,23 +1087,31 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
     })
     local hTitle = make("TextLabel", {
         Text = tostring(sOpts.Title or "Section"),
-        TextSize = 14,
+        TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         Position = UDim2.new(0, 12, 0, 0),
-        Size = UDim2.new(1, -40, 1, 0),
+        Size = UDim2.new(1, -36, 1, 0),
         BackgroundTransparency = 1,
         Parent = hdr,
     })
-    applyFont(hTitle, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(hTitle, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
 
     local hChev = make("ImageLabel", {
-        Size = UDim2.fromOffset(14, 14),
+        Size = UDim2.fromOffset(12, 12),
         Position = UDim2.new(1, -12, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5),
         BackgroundTransparency = 1,
         ScaleType = Enum.ScaleType.Fit,
         Rotation = if opened then 180 else 0,
+        Parent = hdr,
+    })
+    local hdrDivider = make("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        Position = UDim2.new(0, 0, 1, -1),
+        BorderSizePixel = 0,
+        BackgroundTransparency = 0.65,
+        Visible = opened,
         Parent = hdr,
     })
 
@@ -1121,13 +1124,14 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
         LayoutOrder = 2,
         Parent = card,
     })
-    pad(secBody, 10, 10, 2, 10)
-    local bodyLayout = make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6), Parent = secBody })
+    pad(secBody, 6, 6, 4, 6)
+    local bodyLayout = make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2), Parent = secBody })
 
     bindTheme(function(t)
         card.BackgroundColor3 = t.Card
         card.BackgroundTransparency = surfaceAlpha(0.02)
         cardStroke.Color = t.Border
+        hdrDivider.BackgroundColor3 = t.Border
         hTitle.TextColor3 = t.Text
         hChev.ImageColor3 = t.Muted
     end)
@@ -1140,6 +1144,7 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
         animSeq += 1
         local seq = animSeq
         local s = math.max(ctx.MainScale.Scale, 0.25)
+        hdrDivider.Visible = opened
         if instant then
             secBody.AutomaticSize = if opened then Enum.AutomaticSize.Y else Enum.AutomaticSize.None
             secBody.Size = UDim2.new(1, 0, 0, 0)
@@ -1152,7 +1157,7 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
             secBody.AutomaticSize = Enum.AutomaticSize.None
             secBody.Size = UDim2.new(1, 0, 0, 0)
             secBody.Visible = true
-            local targetH = math.max(24, bodyLayout.AbsoluteContentSize.Y / s + 12)
+            local targetH = math.max(20, bodyLayout.AbsoluteContentSize.Y / s + 10)
             tween(secBody, FAST_TWEEN, { Size = UDim2.new(1, 0, 0, targetH) })
             task.delay(0.19, function()
                 if animSeq == seq and opened and secBody.Parent then
@@ -1161,7 +1166,7 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
                 end
             end)
         else
-            local curH = math.max(secBody.AbsoluteSize.Y / s, bodyLayout.AbsoluteContentSize.Y / s + 12)
+            local curH = math.max(secBody.AbsoluteSize.Y / s, bodyLayout.AbsoluteContentSize.Y / s + 10)
             secBody.AutomaticSize = Enum.AutomaticSize.None
             secBody.Size = UDim2.new(1, 0, 0, curH)
             tween(secBody, FAST_TWEEN, { Size = UDim2.new(1, 0, 0, 0) })
@@ -1171,8 +1176,8 @@ local function createSectionInHost(ctx, hostList, nextOrderFn, tabObj, tabTitle,
         end
     end
 
-    hdr.MouseEnter:Connect(function() tween(cardStroke, FAST_TWEEN, { Transparency = 0.12 }) end)
-    hdr.MouseLeave:Connect(function() tween(cardStroke, FAST_TWEEN, { Transparency = 0.35 }) end)
+    hdr.MouseEnter:Connect(function() tween(cardStroke, FAST_TWEEN, { Transparency = 0.22 }) end)
+    hdr.MouseLeave:Connect(function() tween(cardStroke, FAST_TWEEN, { Transparency = 0.48 }) end)
     hdr.Activated:Connect(function() setOpened(not opened, false) end)
 
     local childOrder = 0
@@ -1271,7 +1276,7 @@ function VxnqrUI.CreateWindow(opts)
     local isNarrow = vp.X < 740
     local winW = math.clamp(vp.X - 24, 440, 840)
     local winH = math.clamp(vp.Y - 72, 370, 560)
-    local sideW = if isNarrow then 152 else 198
+    local sideW = if isNarrow then 144 else 176
 
     local main = make("Frame", {
         Name = "Main",
@@ -1313,7 +1318,7 @@ function VxnqrUI.CreateWindow(opts)
     end)
 
     -- Topbar
-    local topbarH = 52
+    local topbarH = 46
     local topbar = make("Frame", {
         Name = "Topbar",
         Size = UDim2.new(1, 0, 0, topbarH),
@@ -1325,7 +1330,7 @@ function VxnqrUI.CreateWindow(opts)
         Size = UDim2.new(1, 0, 0, 1),
         Position = UDim2.new(0, 0, 1, -1),
         BorderSizePixel = 0,
-        BackgroundTransparency = 0.35,
+        BackgroundTransparency = 0.45,
         Parent = topbar,
     })
     bindTheme(function(t)
@@ -1334,9 +1339,9 @@ function VxnqrUI.CreateWindow(opts)
         topSep.BackgroundColor3 = t.Border
     end)
 
-    local searchW = if isNarrow then 124 else 218
+    local searchW = if isNarrow then 120 else 208
     local brandRow = make("Frame", {
-        Size = UDim2.new(1, -(searchW + 156), 1, 0),
+        Size = UDim2.new(1, -(searchW + 150), 1, 0),
         ClipsDescendants = true,
         BackgroundTransparency = 1,
         Parent = topbar,
@@ -1345,17 +1350,17 @@ function VxnqrUI.CreateWindow(opts)
     make("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
-        Padding = UDim.new(0, 9),
+        Padding = UDim.new(0, 8),
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = brandRow,
     })
 
     -- Sharp geometric Hub Emblem
-    local logoWrap = make("Frame", { Size = UDim2.fromOffset(28, 28), LayoutOrder = 1, Parent = brandRow })
-    round(logoWrap, 8)
-    local logoStroke = make("UIStroke", { Thickness = 1, Transparency = 0.25, Parent = logoWrap })
+    local logoWrap = make("Frame", { Size = UDim2.fromOffset(24, 24), LayoutOrder = 1, Parent = brandRow })
+    round(logoWrap, 7)
+    local logoStroke = make("UIStroke", { Thickness = 1, Transparency = 0.35, Parent = logoWrap })
     local logoIcon = make("ImageLabel", {
-        Size = UDim2.fromOffset(15, 15),
+        Size = UDim2.fromOffset(13, 13),
         Position = UDim2.fromScale(0.5, 0.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundTransparency = 1,
@@ -1371,81 +1376,81 @@ function VxnqrUI.CreateWindow(opts)
 
     local titleLbl = make("TextLabel", {
         Text = win.Title,
-        TextSize = 16,
+        TextSize = 14,
         AutomaticSize = Enum.AutomaticSize.XY,
         BackgroundTransparency = 1,
         LayoutOrder = 2,
         Parent = brandRow,
     })
-    applyFont(titleLbl, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(titleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     bindTheme(function(t) titleLbl.TextColor3 = t.Text end)
 
     local tagPill = make("Frame", {
-        Size = UDim2.fromOffset(0, 22),
+        Size = UDim2.fromOffset(0, 20),
         AutomaticSize = Enum.AutomaticSize.X,
         Visible = winW >= 560,
         LayoutOrder = 3,
         Parent = brandRow,
     })
-    round(tagPill, 6)
-    pad(tagPill, 8, 8, 0, 0)
-    local tagStroke = make("UIStroke", { Thickness = 1, Transparency = 0.35, Parent = tagPill })
+    round(tagPill, 5)
+    pad(tagPill, 7, 7, 0, 0)
+    local tagStroke = make("UIStroke", { Thickness = 1, Transparency = 0.55, Parent = tagPill })
     local tagLbl = make("TextLabel", {
         Text = opts.TagText or win.Author,
-        TextSize = 11,
+        TextSize = 10,
         AutomaticSize = Enum.AutomaticSize.XY,
         Size = UDim2.fromScale(0, 1),
         BackgroundTransparency = 1,
         Parent = tagPill,
     })
-    applyFont(tagLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    applyFont(tagLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
     bindTheme(function(t)
-        tagPill.BackgroundColor3 = t.Row
-        tagPill.BackgroundTransparency = surfaceAlpha(0.04)
+        tagPill.BackgroundColor3 = t.Bg
+        tagPill.BackgroundTransparency = surfaceAlpha(0.08)
         tagStroke.Color = t.Border
         tagLbl.TextColor3 = t.Muted
     end)
 
     -- Center Global Search Input
     local searchWrap = make("Frame", {
-        Size = UDim2.fromOffset(searchW, 30),
-        Position = UDim2.new(1, -142, 0.5, 0),
+        Size = UDim2.fromOffset(searchW, 28),
+        Position = UDim2.new(1, -138, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5),
         Parent = topbar,
     })
-    round(searchWrap, 7)
-    local searchStroke = make("UIStroke", { Thickness = 1, Transparency = 0.35, Parent = searchWrap })
+    round(searchWrap, 6)
+    local searchStroke = make("UIStroke", { Thickness = 1, Transparency = 0.50, Parent = searchWrap })
     local searchIc = make("ImageLabel", {
-        Size = UDim2.fromOffset(13, 13),
-        Position = UDim2.new(0, 9, 0.5, 0),
+        Size = UDim2.fromOffset(12, 12),
+        Position = UDim2.new(0, 8, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
         ScaleType = Enum.ScaleType.Fit,
         Parent = searchWrap,
     })
     local searchBox = make("TextBox", {
-        Size = UDim2.new(1, -46, 1, 0),
-        Position = UDim2.fromOffset(27, 0),
+        Size = UDim2.new(1, -44, 1, 0),
+        Position = UDim2.fromOffset(25, 0),
         BackgroundTransparency = 1,
-        TextSize = 12,
+        TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         ClearTextOnFocus = false,
         Text = "",
         PlaceholderText = "Search features",
         Parent = searchWrap,
     })
-    applyFont(searchBox, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+    applyFont(searchBox, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
     local searchClear = make("TextButton", {
         Size = UDim2.fromOffset(18, 18),
-        Position = UDim2.new(1, -6, 0.5, 0),
+        Position = UDim2.new(1, -5, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5),
         BackgroundTransparency = 1,
-        TextSize = 11,
+        TextSize = 10,
         Text = "X",
         Visible = false,
         Parent = searchWrap,
     })
-    applyFont(searchClear, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(searchClear, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     bindTheme(function(t)
         searchWrap.BackgroundColor3 = t.Card
         searchWrap.BackgroundTransparency = surfaceAlpha(0)
@@ -1673,18 +1678,18 @@ function VxnqrUI.CreateWindow(opts)
         Text = if lp then lp.DisplayName else "Player",
         Parent = profileCard,
     })
-    applyFont(dispLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    applyFont(dispLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
     local userLbl = make("TextLabel", {
         Size = UDim2.new(1, -50, 0, 14),
         Position = UDim2.new(0, 48, 0, 26),
         BackgroundTransparency = 1,
-        TextSize = 11,
+        TextSize = 10,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         Text = if lp then ("@" .. lp.Name) else "@player",
         Parent = profileCard,
     })
-    applyFont(userLbl, FONT_MONO, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+    applyFont(userLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
     bindTheme(function(t)
         profileCard.BackgroundColor3 = t.Card
         profileCard.BackgroundTransparency = surfaceAlpha(0.04)
@@ -1740,7 +1745,7 @@ function VxnqrUI.CreateWindow(opts)
         Text = win.Title,
         Parent = openBtn,
     })
-    applyFont(openText, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(openText, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     bindTheme(function(t)
         openBtn.BackgroundColor3 = t.Bg
         openBtn.BackgroundTransparency = surfaceAlpha(0.02)
@@ -1819,7 +1824,7 @@ function VxnqrUI.CreateWindow(opts)
                     ZIndex = 44,
                     Parent = rb,
                 })
-                applyFont(rt, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+                applyFont(rt, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
                 local rs = make("TextLabel", {
                     Text = item.TabTitle .. (if item.SecTitle ~= "" then ("  >  " .. item.SecTitle) else ""),
                     TextSize = 10,
@@ -1832,7 +1837,7 @@ function VxnqrUI.CreateWindow(opts)
                     ZIndex = 44,
                     Parent = rb,
                 })
-                applyFont(rs, FONT_MONO, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+                applyFont(rs, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
                 rb.MouseEnter:Connect(function() rb.BackgroundColor3 = win.Theme.RowHover end)
                 rb.MouseLeave:Connect(function() rb.BackgroundColor3 = win.Theme.Row end)
                 rb.Activated:Connect(function()
@@ -1870,7 +1875,7 @@ function VxnqrUI.CreateWindow(opts)
                 ZIndex = 43,
                 Parent = searchOverlay,
             })
-            applyFont(emptyLbl, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+            applyFont(emptyLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
             table.insert(searchRowBtns, emptyLbl)
         end
         searchOverlay.Visible = true
@@ -2017,11 +2022,11 @@ function VxnqrUI.CreateWindow(opts)
             LayoutOrder = 1,
             Parent = inner,
         })
-        applyFont(nTitle, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        applyFont(nTitle, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
         if nOpts.Content and tostring(nOpts.Content) ~= "" then
             local nCont = make("TextLabel", {
                 Text = tostring(nOpts.Content),
-                TextSize = 12,
+                TextSize = 11,
                 TextColor3 = t.Muted,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextWrapped = true,
@@ -2031,7 +2036,7 @@ function VxnqrUI.CreateWindow(opts)
                 LayoutOrder = 2,
                 Parent = inner,
             })
-            applyFont(nCont, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+            applyFont(nCont, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
         end
         local bar = make("Frame", {
             Size = UDim2.new(1, 0, 0, 2),
@@ -2108,10 +2113,10 @@ function VxnqrUI.CreateWindow(opts)
             LayoutOrder = 1,
             Parent = modal,
         })
-        applyFont(dTitle, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        applyFont(dTitle, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
         local dBody = make("TextLabel", {
             Text = tostring(dOpts.Content or ""),
-            TextSize = 13,
+            TextSize = 12,
             TextColor3 = t.Muted,
             TextWrapped = true,
             TextXAlignment = Enum.TextXAlignment.Left,
@@ -2121,7 +2126,7 @@ function VxnqrUI.CreateWindow(opts)
             LayoutOrder = 2,
             Parent = modal,
         })
-        applyFont(dBody, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+        applyFont(dBody, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
         local btnRow = make("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, LayoutOrder = 3, Parent = modal })
         make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), Parent = btnRow })
         local closingModal = false
@@ -2144,7 +2149,7 @@ function VxnqrUI.CreateWindow(opts)
             AutoButtonColor = false,
             Parent = btnRow,
         })
-        applyFont(cancelBtn, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        applyFont(cancelBtn, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
         round(cancelBtn, 7)
         cancelBtn.Activated:Connect(closeModal)
 
@@ -2157,7 +2162,7 @@ function VxnqrUI.CreateWindow(opts)
             AutoButtonColor = false,
             Parent = btnRow,
         })
-        applyFont(okBtn, FONT_UI, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        applyFont(okBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
         round(okBtn, 7)
         okBtn.Activated:Connect(function()
             closeModal()
@@ -2283,17 +2288,17 @@ function VxnqrUI.CreateWindow(opts)
         if type(tOpts.Category) == "string" and tOpts.Category ~= "" and tOpts.Category ~= win.LastCategory then
             win.LastCategory = tOpts.Category
             navLayoutOrder += 1
-            local catRow = make("Frame", { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, LayoutOrder = navLayoutOrder, Parent = tabScroll })
+            local catRow = make("Frame", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, LayoutOrder = navLayoutOrder, Parent = tabScroll })
             local catLbl = make("TextLabel", {
-                Text = tostring(tOpts.Category),
-                TextSize = 11,
+                Text = string.upper(tostring(tOpts.Category)),
+                TextSize = 10,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Position = UDim2.fromOffset(8, 2),
                 Size = UDim2.new(1, -12, 1, -2),
                 BackgroundTransparency = 1,
                 Parent = catRow,
             })
-            applyFont(catLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+            applyFont(catLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
             bindTheme(function(t) catLbl.TextColor3 = t.Muted end)
         end
 
@@ -2301,16 +2306,16 @@ function VxnqrUI.CreateWindow(opts)
         local idx = #win.Tabs + 1
         local tabTitle = tostring(tOpts.Title or ("Tab " .. idx))
         local tabBtn = make("TextButton", {
-            Size = UDim2.new(1, 0, 0, 34),
+            Size = UDim2.new(1, 0, 0, 30),
             Text = "",
             AutoButtonColor = false,
+            BorderSizePixel = 0,
             LayoutOrder = navLayoutOrder,
             Parent = tabScroll,
         })
-        round(tabBtn, 7)
-        local tabStroke = make("UIStroke", { Thickness = 1, Transparency = 1, Parent = tabBtn })
+        round(tabBtn, 6)
         local tIcon = make("ImageLabel", {
-            Size = UDim2.fromOffset(16, 16),
+            Size = UDim2.fromOffset(14, 14),
             Position = UDim2.new(0, 12, 0.5, 0),
             AnchorPoint = Vector2.new(0, 0.5),
             BackgroundTransparency = 1,
@@ -2319,50 +2324,47 @@ function VxnqrUI.CreateWindow(opts)
         })
         local tIconScale = make("UIScale", { Scale = 1, Parent = tIcon })
         local tTitle = make("TextLabel", {
-            Size = UDim2.new(1, -42, 1, 0),
-            Position = UDim2.new(0, 35, 0, 0),
+            Size = UDim2.new(1, -38, 1, 0),
+            Position = UDim2.new(0, 32, 0, 0),
             BackgroundTransparency = 1,
-            TextSize = 13,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextTruncate = Enum.TextTruncate.AtEnd,
             Text = tabTitle,
             Parent = tabBtn,
         })
-        applyFont(tTitle, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansMedium)
+        applyFont(tTitle, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
 
         local page = make("ScrollingFrame", {
             Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-            ScrollBarThickness = 3,
+            ScrollBarThickness = 2,
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             Visible = false,
             Parent = pageContainer,
         })
-        pad(page, 12, 14, 12, 14)
-        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10), Parent = page })
+        pad(page, 10, 12, 10, 12)
+        make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8), Parent = page })
 
         local tabObj = { Btn = tabBtn, Page = page, Active = false, OrderCounter = 0 }
 
         function tabObj:_setActive(on)
             self.Active = on
             local t = win.Theme
-            tabStroke.Color = t.Border
             if on then
                 tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = t.Card, BackgroundTransparency = surfaceAlpha(0) })
-                tween(tabStroke, FAST_TWEEN, { Transparency = 0.35 })
-                tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 15, 0.5, 0) })
-                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 38, 0, 0) })
-                tIconScale.Scale = 1.15
+                tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 14, 0.5, 0) })
+                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 34, 0, 0) })
+                tIconScale.Scale = 1.12
                 tween(tIconScale, POP_TWEEN, { Scale = 1 })
                 tTitle.TextColor3 = t.Text
                 tIcon.ImageColor3 = t.AccentLight or t.Accent
             else
                 tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = t.Row, BackgroundTransparency = 1 })
-                tween(tabStroke, FAST_TWEEN, { Transparency = 1 })
                 tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 12, 0.5, 0) })
-                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 35, 0, 0) })
+                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 32, 0, 0) })
                 tTitle.TextColor3 = t.Muted
                 tIcon.ImageColor3 = t.Muted
             end
@@ -2377,16 +2379,16 @@ function VxnqrUI.CreateWindow(opts)
 
         tabBtn.MouseEnter:Connect(function()
             if not tabObj.Active then
-                tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = surfaceAlpha(0.14) })
-                tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 15, 0.5, 0) })
-                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 38, 0, 0) })
+                tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = surfaceAlpha(0.18) })
+                tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 14, 0.5, 0) })
+                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 34, 0, 0) })
             end
         end)
         tabBtn.MouseLeave:Connect(function()
             if not tabObj.Active then
                 tween(tabBtn, FAST_TWEEN, { BackgroundTransparency = 1 })
                 tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 12, 0.5, 0) })
-                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 35, 0, 0) })
+                tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 32, 0, 0) })
             end
         end)
         tabBtn.Activated:Connect(function() win:SelectTab(tabObj) end)
@@ -2394,69 +2396,83 @@ function VxnqrUI.CreateWindow(opts)
         table.insert(win.Tabs, tabObj)
         if #win.Tabs == 1 then win:SelectTab(tabObj) end
 
-        -- Clean Monochrome + Semantic Bento KPI Cards (zero neon rainbow bars)
+        -- Slim Unified Horizontal Telemetry Bar (zero multi-box clutter)
         function tabObj:Stats(statList)
             statList = statList or {}
             tabObj.OrderCounter += 1
             local n = math.max(#statList, 1)
-            local cols = if isNarrow then math.min(n, 2) else math.min(n, 4)
-            local wrap = make("Frame", {
-                Size = UDim2.new(1, 0, 0, 0),
-                AutomaticSize = Enum.AutomaticSize.Y,
-                BackgroundTransparency = 1,
+            local cols = if isNarrow then math.min(n, 2) else n
+            local rows = math.ceil(n / cols)
+            local barWrap = make("Frame", {
+                Size = UDim2.new(1, 0, 0, rows * 38),
+                ClipsDescendants = true,
                 LayoutOrder = tabObj.OrderCounter,
                 Parent = page,
             })
-            make("UIGridLayout", {
-                CellSize = UDim2.new(1 / cols, -math.floor(8 * (cols - 1) / cols), 0, 60),
-                CellPadding = UDim2.fromOffset(8, 8),
+            round(barWrap, 8)
+            local barStroke = make("UIStroke", { Thickness = 1, Transparency = 0.50, Parent = barWrap })
+            local grid = make("UIGridLayout", {
+                CellSize = UDim2.new(1 / cols, 0, 1 / rows, 0),
+                CellPadding = UDim2.fromOffset(0, 0),
                 SortOrder = Enum.SortOrder.LayoutOrder,
-                Parent = wrap,
+                Parent = barWrap,
             })
 
             local tilesByKey = {}
+            local dividers = {}
             for i, st in ipairs(statList) do
                 local key = tostring(st.Key or st.Label or i)
-                local tile = make("Frame", { LayoutOrder = i, ClipsDescendants = true, Parent = wrap })
-                round(tile, 9)
-                local stStroke = make("UIStroke", { Thickness = 1, Transparency = 0.35, Parent = tile })
-                local lbl = make("TextLabel", {
-                    Text = tostring(st.Label or key),
-                    TextSize = 11,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(11, 7),
-                    Size = UDim2.new(1, -22, 0, 14),
-                    BackgroundTransparency = 1,
-                    Parent = tile,
-                })
-                applyFont(lbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+                local cell = make("Frame", { BackgroundTransparency = 1, LayoutOrder = i, ClipsDescendants = true, Parent = barWrap })
+                if i > 1 and ((i - 1) % cols ~= 0) then
+                    local div = make("Frame", {
+                        Size = UDim2.new(0, 1, 1, -14),
+                        Position = UDim2.new(0, 0, 0.5, 0),
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        BorderSizePixel = 0,
+                        BackgroundTransparency = 0.58,
+                        Parent = cell,
+                    })
+                    table.insert(dividers, div)
+                end
 
-                local valLbl = make("TextLabel", {
-                    Text = tostring(st.Value or "0"),
-                    TextSize = 15,
+                local lbl = make("TextLabel", {
+                    Text = string.upper(tostring(st.Label or key)),
+                    TextSize = 9,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(11, 22),
-                    Size = UDim2.new(1, -22, 0, 20),
+                    Position = UDim2.fromOffset(10, 5),
+                    Size = UDim2.new(0.55, -8, 0, 12),
                     BackgroundTransparency = 1,
-                    Parent = tile,
+                    Parent = cell,
                 })
-                applyFont(valLbl, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+                applyFont(lbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
 
                 local subLbl = make("TextLabel", {
                     Text = tostring(st.Sub or ""),
-                    TextSize = 10,
+                    TextSize = 9,
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    Position = UDim2.new(1, -10, 0, 5),
+                    AnchorPoint = Vector2.new(1, 0),
+                    Size = UDim2.new(0.45, -8, 0, 12),
+                    BackgroundTransparency = 1,
+                    Parent = cell,
+                })
+                applyFont(subLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+
+                local valLbl = make("TextLabel", {
+                    Text = tostring(st.Value or "0"),
+                    TextSize = 12,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(11, 42),
-                    Size = UDim2.new(1, -22, 0, 13),
+                    Position = UDim2.fromOffset(10, 18),
+                    Size = UDim2.new(1, -20, 0, 16),
                     BackgroundTransparency = 1,
-                    Parent = tile,
+                    Parent = cell,
                 })
-                applyFont(subLbl, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+                applyFont(valLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
 
-                local entry = { Tile = tile, ValLbl = valLbl, SubLbl = subLbl, ColorRole = st.Color }
+                local entry = { Cell = cell, ValLbl = valLbl, SubLbl = subLbl, ColorRole = st.Color }
                 tilesByKey[key] = entry
                 local function valueColor(t, role)
                     return if role == "Accent" then (t.AccentLight or t.Accent)
@@ -2466,9 +2482,10 @@ function VxnqrUI.CreateWindow(opts)
                         else t.Text
                 end
                 bindTheme(function(t)
-                    tile.BackgroundColor3 = t.Card
-                    tile.BackgroundTransparency = surfaceAlpha(0.02)
-                    stStroke.Color = t.Border
+                    barWrap.BackgroundColor3 = t.Card
+                    barWrap.BackgroundTransparency = surfaceAlpha(0.02)
+                    barStroke.Color = t.Border
+                    for _, d in ipairs(dividers) do d.BackgroundColor3 = t.Border end
                     lbl.TextColor3 = t.Muted
                     subLbl.TextColor3 = t.Muted
                     valLbl.TextColor3 = valueColor(t, entry.ColorRole)

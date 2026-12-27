@@ -10,13 +10,11 @@ local Players = game:GetService("Players")
 
 local Intro = {}
 
-local FONT_DISPLAY = "rbxasset://fonts/families/TitilliumWeb.json"
-local FONT_UI = "rbxasset://fonts/families/Montserrat.json"
-local FONT_MONO = "rbxasset://fonts/families/RobotoMono.json"
+local FONT_MAIN = "rbxasset://fonts/families/Montserrat.json"
 
-local function applyFont(lbl, familyJson, weight, fallbackEnum)
+local function applyFont(lbl, weight, fallbackEnum)
     local ok = pcall(function()
-        lbl.FontFace = Font.new(familyJson, weight)
+        lbl.FontFace = Font.new(FONT_MAIN, weight)
     end)
     if not ok and fallbackEnum then
         lbl.Font = fallbackEnum
@@ -178,7 +176,7 @@ function Intro.Start(opts)
     badgeLbl.Size = UDim2.fromScale(0, 1)
     badgeLbl.AutomaticSize = Enum.AutomaticSize.X
     badgeLbl.BackgroundTransparency = 1
-    applyFont(badgeLbl, FONT_MONO, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    applyFont(badgeLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
     badgeLbl.TextSize = 10
     badgeLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
     badgeLbl.Text = if opts.RequireKey then "KEY GATE" else "KEYLESS"
@@ -189,7 +187,7 @@ function Intro.Start(opts)
     dismissBtn.Position = UDim2.new(1, -18, 0, 20)
     dismissBtn.AnchorPoint = Vector2.new(1, 0)
     dismissBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
-    applyFont(dismissBtn, FONT_UI, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(dismissBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     dismissBtn.TextSize = 11
     dismissBtn.TextColor3 = Color3.fromRGB(156, 163, 175)
     dismissBtn.Text = "X"
@@ -205,7 +203,7 @@ function Intro.Start(opts)
     titleLbl.Position = UDim2.new(0, 100, 0, 28)
     titleLbl.Size = UDim2.new(1, -196, 0, 26)
     titleLbl.BackgroundTransparency = 1
-    applyFont(titleLbl, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(titleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     titleLbl.TextSize = 22
     titleLbl.TextXAlignment = Enum.TextXAlignment.Left
     titleLbl.TextColor3 = Color3.fromRGB(244, 244, 246)
@@ -216,11 +214,11 @@ function Intro.Start(opts)
     subLbl.Position = UDim2.new(0, 100, 0, 56)
     subLbl.Size = UDim2.new(1, -120, 0, 16)
     subLbl.BackgroundTransparency = 1
-    applyFont(subLbl, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
-    subLbl.TextSize = 12
+    applyFont(subLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+    subLbl.TextSize = 11
     subLbl.TextXAlignment = Enum.TextXAlignment.Left
     subLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
-    subLbl.Text = "Preparing environment"
+    subLbl.Text = "Experience Router"
     subLbl.Parent = card
 
     -- Detected Experience Card
@@ -253,7 +251,7 @@ function Intro.Start(opts)
     gameTitleLbl.Position = UDim2.new(0, 50, 0, 7)
     gameTitleLbl.Size = UDim2.new(1, -150, 0, 18)
     gameTitleLbl.BackgroundTransparency = 1
-    applyFont(gameTitleLbl, FONT_DISPLAY, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(gameTitleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     gameTitleLbl.TextSize = 14
     gameTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
     gameTitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -265,7 +263,7 @@ function Intro.Start(opts)
     gameSubLbl.Position = UDim2.new(0, 50, 0, 26)
     gameSubLbl.Size = UDim2.new(1, -150, 0, 14)
     gameSubLbl.BackgroundTransparency = 1
-    applyFont(gameSubLbl, FONT_UI, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
+    applyFont(gameSubLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
     gameSubLbl.TextSize = 11
     gameSubLbl.TextXAlignment = Enum.TextXAlignment.Left
     gameSubLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
@@ -284,7 +282,7 @@ function Intro.Start(opts)
     local routeLbl = Instance.new("TextLabel")
     routeLbl.Size = UDim2.fromScale(1, 1)
     routeLbl.BackgroundTransparency = 1
-    applyFont(routeLbl, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(routeLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     routeLbl.TextSize = 10
     routeLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
     routeLbl.Text = "SCANNING"
@@ -295,7 +293,7 @@ function Intro.Start(opts)
     stepLbl.Position = UDim2.new(0, 22, 0, 164)
     stepLbl.Size = UDim2.new(1, -96, 0, 16)
     stepLbl.BackgroundTransparency = 1
-    applyFont(stepLbl, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    applyFont(stepLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
     stepLbl.TextSize = 12
     stepLbl.TextXAlignment = Enum.TextXAlignment.Left
     stepLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -308,7 +306,7 @@ function Intro.Start(opts)
     pctLbl.AnchorPoint = Vector2.new(1, 0)
     pctLbl.Size = UDim2.fromOffset(54, 16)
     pctLbl.BackgroundTransparency = 1
-    applyFont(pctLbl, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(pctLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     pctLbl.TextSize = 12
     pctLbl.TextXAlignment = Enum.TextXAlignment.Right
     pctLbl.TextColor3 = Color3.fromRGB(96, 165, 250)
@@ -356,7 +354,7 @@ function Intro.Start(opts)
     retryBtn.Size = UDim2.fromOffset(112, 28)
     retryBtn.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
     retryBtn.TextColor3 = Color3.fromRGB(248, 250, 252)
-    applyFont(retryBtn, FONT_UI, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    applyFont(retryBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
     retryBtn.TextSize = 12
     retryBtn.Text = "Retry"
     retryBtn.AutoButtonColor = false
@@ -370,7 +368,7 @@ function Intro.Start(opts)
     closeBtn.Position = UDim2.fromOffset(120, 0)
     closeBtn.BackgroundColor3 = Color3.fromRGB(34, 37, 46)
     closeBtn.TextColor3 = Color3.fromRGB(209, 213, 219)
-    applyFont(closeBtn, FONT_UI, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    applyFont(closeBtn, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
     closeBtn.TextSize = 12
     closeBtn.Text = "Close"
     closeBtn.AutoButtonColor = false

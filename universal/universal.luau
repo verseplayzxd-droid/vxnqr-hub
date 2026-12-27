@@ -372,9 +372,9 @@ do
     })
     local colL, colR = tab:Columns(2)
     local sec = colL:Section({ Title = "Player ESP", Opened = true })
-    UI.PlayerEsp = sec:Toggle({ Title = "Player ESP", Desc = "Renders 3D outlines and info tags up to 28 players", Value = State.PlayerEsp, Callback = function(v) State.PlayerEsp = v end })
-    UI.EspTeamCheck = sec:Toggle({ Title = "Team check", Desc = "Skips players on the same team", Value = State.EspTeamCheck, Callback = function(v) State.EspTeamCheck = v end })
-    UI.EspLabels = sec:Toggle({ Title = "Show player tags", Desc = "Displays name, health, and distance", Value = State.EspLabels, Callback = function(v) State.EspLabels = v end })
+    UI.PlayerEsp = sec:Toggle({ Title = "Player ESP", Value = State.PlayerEsp, Callback = function(v) State.PlayerEsp = v end })
+    UI.EspTeamCheck = sec:Toggle({ Title = "Team check", Value = State.EspTeamCheck, Callback = function(v) State.EspTeamCheck = v end })
+    UI.EspLabels = sec:Toggle({ Title = "Player info tags", Value = State.EspLabels, Callback = function(v) State.EspLabels = v end })
 
     sec = colR:Section({ Title = "Camera & World", Opened = true })
     UI.CustomFovEnabled = sec:Toggle({
@@ -408,13 +408,11 @@ do
     })
     UI.Fullbright = sec:Toggle({
         Title = "Fullbright",
-        Desc = "Brightens dark areas without breaking scene restore",
         Value = State.Fullbright,
         Callback = function(v) State.Fullbright = v setFullbright(v) end,
     })
     UI.PotatoMode = sec:Toggle({
         Title = "Potato FPS mode",
-        Desc = "Disables heavy particles, shadows, and post-FX",
         Value = State.PotatoMode,
         Callback = function(v) State.PotatoMode = v setPotatoMode(v) end,
     })
@@ -480,7 +478,7 @@ do
         Value = State.Noclip,
         Callback = function(v) State.Noclip = v if not v then restoreNoclip() end end,
     })
-    UI.ClickTp = sec:Toggle({ Title = "Ctrl + Click teleport", Desc = "Hold Left Control and click to teleport cleanly", Value = State.ClickTp, Callback = function(v) State.ClickTp = v end })
+    UI.ClickTp = sec:Toggle({ Title = "Ctrl + Click teleport", Value = State.ClickTp, Callback = function(v) State.ClickTp = v end })
 end
 
 do
@@ -553,7 +551,7 @@ do
     local tab = Window:Tab({ Title = "Settings", Icon = "settings", Category = "System" })
     local colL, colR = tab:Columns(2)
     local sec = colL:Section({ Title = "Protection & Server", Opened = true })
-    UI.AntiAfk = sec:Toggle({ Title = "Anti AFK", Desc = "Prevents 20-minute idle disconnect", Value = State.AntiAfk, Callback = function(v) State.AntiAfk = v end })
+    UI.AntiAfk = sec:Toggle({ Title = "Anti AFK", Value = State.AntiAfk, Callback = function(v) State.AntiAfk = v end })
     UI.AntiStaffEnabled = sec:Toggle({ Title = "Anti-staff guard", Value = State.AntiStaffEnabled, Callback = function(v) State.AntiStaffEnabled = v end })
     UI.AntiStaffAction = sec:Dropdown({ Title = "Staff action", Values = { "Warn + Pause Auto", "Auto Server Hop", "Notify Only" }, Value = State.AntiStaffAction, Callback = function(v) State.AntiStaffAction = v end })
     local jobInput = ""
@@ -579,14 +577,14 @@ do
     sec:Button({ Title = "Server hop (random open)", Callback = function() task.spawn(hopServer, false) end })
     sec:Button({ Title = "Rejoin server", Callback = function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end })
 
-    sec = colR:Section({ Title = "Interface & Config", Opened = true })
+    sec = colR:Section({ Title = "Interface", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
         Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })
-    UI.UiTransparent = sec:Toggle({ Title = "Frosted transparency", Value = State.UiTransparent, Callback = function(v) State.UiTransparent = v Window:ToggleTransparency(v) end })
+    UI.UiTransparent = sec:Toggle({ Title = "Glass transparency", Value = State.UiTransparent, Callback = function(v) State.UiTransparent = v Window:ToggleTransparency(v) end })
     UI.UiOpacity = sec:Slider({ Title = "Glass visibility (%)", Step = 2, Value = { Min = 40, Max = 100, Default = State.UiOpacity }, Callback = function(v) State.UiOpacity = v Window:SetOpacity(v) end })
     UI.ToggleKey = sec:Keybind({
         Title = "Window keybind",
