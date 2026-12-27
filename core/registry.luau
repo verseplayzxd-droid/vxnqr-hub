@@ -16,6 +16,13 @@ Registry.Games = {
         PlaceIds = { 134649509355224 },
         GameIds = { 10776692342 },
     },
+    {
+        Key = "steal_an_egg",
+        Name = "Steal An Egg",
+        File = "games/steal_an_egg.luau",
+        PlaceIds = { 107778070777162 },
+        GameIds = { 10563114921 },
+    },
     -- Add future per-game scripts here, e.g.:
     -- {
     --     Key = "rivals",
