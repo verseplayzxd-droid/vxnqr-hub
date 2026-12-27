@@ -510,7 +510,7 @@ local Window = UILib.CreateWindow({
     CustomPfp = "assets/vxnqr_pfp.png",
     RepoBase = REPO_BASE,
     Icons = IconsMod,
-    MacLib = type(LoaderCtx) == "table" and LoaderCtx.MacLib or nil,
+    Fluent = type(LoaderCtx) == "table" and LoaderCtx.Fluent or nil,
 })
 
 local function notify(title, msg, dur)

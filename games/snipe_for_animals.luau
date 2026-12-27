@@ -883,7 +883,7 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp or "assets/vxnqr_pfp.png",
     RepoBase = ConfigMeta.RepoBase or "",
     Icons = IconsMod,
-    MacLib = type(LoaderCtx) == "table" and LoaderCtx.MacLib or nil,
+    Fluent = type(LoaderCtx) == "table" and LoaderCtx.Fluent or nil,
 })
 
 local function applyGlassVisibility()

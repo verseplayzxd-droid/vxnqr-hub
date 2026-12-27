@@ -280,7 +280,7 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp,
     RepoBase = ConfigMeta.RepoBase,
     Icons = IconsMod,
-    MacLib = type(ctx) == "table" and ctx.MacLib or nil,
+    Fluent = type(ctx) == "table" and ctx.Fluent or nil,
 })
 
 local function notify(title, content, dur)

@@ -13,7 +13,7 @@ end
 local CONFIG = {
     HubName = "VXNQR HUB",
     RepoBase = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main",
-    MacLibUrl = "https://github.com/biggaboy212/Maclib/releases/latest/download/maclib.txt",
+    FluentUrl = "https://github.com/ActualMasterOogway/Fluent-Renewed/releases/latest/download/Fluent.luau",
     CustomPfp = "assets/vxnqr_pfp.png",
     RequireKey = false, -- Phase 2 hook
 }
@@ -73,7 +73,7 @@ local function httpFetchText(url)
     return nil
 end
 
-local CACHE_DIR = "VXNQRHub/cache_v6"
+local CACHE_DIR = "VXNQRHub/cache_v7"
 
 local function ensureCacheDir(relPath)
     if type(makefolder) ~= "function" then return end
@@ -234,13 +234,13 @@ local function boot()
         end
     end
 
-    local activeMacLib = nil
+    local activeFluent = nil
     _G.__VxnqrCleanup = function()
         if intro and type(intro.Close) == "function" then
             pcall(function() intro:Close(true) end)
         end
-        if activeMacLib and type(activeMacLib.Unload) == "function" then
-            pcall(function() activeMacLib:Unload() end)
+        if activeFluent and type(activeFluent.Destroy) == "function" then
+            pcall(function() activeFluent:Destroy() end)
         end
         cleanupStaleUIs()
     end
@@ -262,13 +262,13 @@ local function boot()
                 end)
             end
 
-            setProg(0.46, "Fetching Maclib UI framework...", 3)
-            local MacLib, macErr = loadRemoteLib(CONFIG.MacLibUrl, "Maclib", "maclib.txt")
-            if not MacLib then
-                showLoaderError(tostring(macErr), runPipeline)
+            setProg(0.46, "Loading Fluent UI...", 3)
+            local FluentLib, fluentErr = loadRemoteLib(CONFIG.FluentUrl, "FluentRenewed", "fluent_renewed.luau")
+            if not FluentLib then
+                showLoaderError(tostring(fluentErr), runPipeline)
                 return
             end
-            activeMacLib = MacLib
+            activeFluent = FluentLib
 
             setProg(0.62, "Preparing custom UI adapter & icons...", 3)
             local UILib, uiErr = compileModule("core/ui.luau")
@@ -323,7 +323,7 @@ local function boot()
                 RequireKey = CONFIG.RequireKey,
                 Icons = Icons,
                 UI = UILib,
-                MacLib = MacLib,
+                Fluent = FluentLib,
                 Registry = Registry,
                 Route = route,
                 DeferShow = true,
