@@ -55,10 +55,6 @@ local UILib = (type(LoaderCtx) == "table" and LoaderCtx.UI) or loadCoreModule("c
 local IconsMod = (type(LoaderCtx) == "table" and LoaderCtx.Icons) or loadCoreModule("core/icons.luau")
 assert(UILib and type(UILib.CreateWindow) == "function", "[VXNQR HUB] core/ui.luau unavailable")
 
-if IconsMod and type(IconsMod.PreloadAll) == "function" then
-    pcall(IconsMod.PreloadAll, REPO_BASE, "assets/vxnqr_pfp.png")
-end
-
 -- Safe game module requires (verified against ReplicatedStorage)
 local function safeRequire(inst)
     if not inst then return nil end
@@ -1001,19 +997,30 @@ task.spawn(function()
 end)
 
 -- Live Telemetry, Radar, Barriers, Lighting & ESP Loop
+local function getSafeUiRoot()
+    if type(gethui) == "function" then
+        local ok, h = pcall(gethui)
+        if ok and typeof(h) == "Instance" then return h end
+    end
+    return game:GetService("CoreGui")
+end
+
 local espFolder = Instance.new("Folder")
 espFolder.Name = "VXNQR_StealAnEgg_ESP"
-espFolder.Parent = game:GetService("CoreGui")
+espFolder.Parent = getSafeUiRoot()
+local prevFullbright = false
 
 task.spawn(function()
     while not Session.Unloaded do
-        -- Fullbright
+        -- Only touch Lighting when Fullbright changes or is active (avoids firing Lighting hooks idle)
         if State.Fullbright then
+            prevFullbright = true
             Lighting.Brightness = 2
             Lighting.ClockTime = 14
             Lighting.FogEnd = 1e5
             Lighting.GlobalShadows = false
-        else
+        elseif prevFullbright then
+            prevFullbright = false
             Lighting.Brightness = SavedLighting.Brightness
             Lighting.ClockTime = SavedLighting.ClockTime
             Lighting.FogEnd = SavedLighting.FogEnd

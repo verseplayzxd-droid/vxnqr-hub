@@ -73,10 +73,61 @@ local function httpFetchText(url)
     return nil
 end
 
-local function loadRemoteLib(url, chunkName)
+local CACHE_DIR = "VXNQRHub/cache_v6"
+
+local function ensureCacheDir(relPath)
+    if type(makefolder) ~= "function" then return end
+    pcall(makefolder, "VXNQRHub")
+    pcall(makefolder, CACHE_DIR)
+    local dir = string.match(relPath, "^(.+)/[^/]+$")
+    if dir then
+        pcall(makefolder, CACHE_DIR .. "/" .. dir)
+    end
+end
+
+local function readCached(relPath)
+    if type(isfile) == "function" and type(readfile) == "function" then
+        local path = CACHE_DIR .. "/" .. relPath
+        if isfile(path) then
+            local ok, raw = pcall(readfile, path)
+            if ok and type(raw) == "string" and #raw > 40 then
+                return raw
+            end
+        end
+    end
+    return nil
+end
+
+local function writeCached(relPath, body)
+    if type(writefile) == "function" and type(body) == "string" and #body > 40 then
+        ensureCacheDir(relPath)
+        pcall(writefile, CACHE_DIR .. "/" .. relPath, body)
+    end
+end
+
+local function loadRemoteLib(url, chunkName, cacheName)
+    local cached = cacheName and readCached(cacheName) or nil
+    if cached then
+        -- Refresh cache silently in background so boot stays instant
+        task.spawn(function()
+            local fresh = httpFetchText(url)
+            if fresh and fresh ~= cached then
+                writeCached(cacheName, fresh)
+            end
+        end)
+        local fn = loadstring(cached, "=" .. tostring(chunkName or "maclib"))
+        if type(fn) == "function" then
+            local ok, mod = pcall(fn)
+            if ok and mod then return mod, nil end
+        end
+    end
+
     local src = httpFetchText(url)
     if not src then
         return nil, "Failed to download " .. tostring(chunkName or url)
+    end
+    if cacheName then
+        writeCached(cacheName, src)
     end
     local fn, compileErr = loadstring(src, "=" .. tostring(chunkName or "maclib"))
     if type(fn) ~= "function" then
@@ -100,9 +151,22 @@ local function loadSource(relPath)
             end
         end
     end
+
     local url = string.gsub(CONFIG.RepoBase, "/+$", "") .. "/" .. relPath
+    local cached = readCached(relPath)
+    if cached then
+        task.spawn(function()
+            local fresh = httpFetchText(url)
+            if fresh and fresh ~= cached then
+                writeCached(relPath, fresh)
+            end
+        end)
+        return cached, "cache"
+    end
+
     local remoteText = httpFetchText(url)
     if remoteText then
+        writeCached(relPath, remoteText)
         return remoteText, "github"
     end
     return nil, "Failed to fetch " .. relPath .. " (check connection)"
@@ -199,7 +263,7 @@ local function boot()
             end
 
             setProg(0.46, "Fetching Maclib UI framework...", 3)
-            local MacLib, macErr = loadRemoteLib(CONFIG.MacLibUrl, "Maclib")
+            local MacLib, macErr = loadRemoteLib(CONFIG.MacLibUrl, "Maclib", "maclib.txt")
             if not MacLib then
                 showLoaderError(tostring(macErr), runPipeline)
                 return
@@ -211,11 +275,6 @@ local function boot()
             if not UILib then
                 showLoaderError(tostring(uiErr), runPipeline)
                 return
-            end
-
-            -- Give async custom PNG tab icons a brief settle window before tabs mount
-            if not fast then
-                task.wait(0.25)
             end
 
             setProg(0.76, "Fetching " .. tostring(route.Name) .. " module...", 4)

@@ -655,7 +655,8 @@ function VxnqrUI.CreateWindow(opts)
         DisabledWindowControls = {},
         ShowUserInfo = (opts.ShowUserInfo ~= false),
         Keybind = toggleKc,
-        AcrylicBlur = isTransparent,
+        -- Disable camera-part AcrylicBlur by default to avoid Lighting/CurrentCamera anti-cheat triggers (BAC-4513)
+        AcrylicBlur = false,
     })
 
     -- Locate the freshly created Maclib ScreenGui and root Base frame for reveal/tinting/cleanup
@@ -688,11 +689,11 @@ function VxnqrUI.CreateWindow(opts)
 
     -- Maclib native top-right Settings gear menu controls
     pcall(rawWin.GlobalSetting, rawWin, {
-        Name = "Acrylic Blur",
+        Name = "Acrylic Transparency",
         Default = isTransparent,
         Callback = function(v)
             isTransparent = v == true
-            pcall(rawWin.SetAcrylicBlurState, rawWin, isTransparent)
+            applySurfaceLook()
         end,
     })
     pcall(rawWin.GlobalSetting, rawWin, {
@@ -937,7 +938,6 @@ function VxnqrUI.CreateWindow(opts)
 
     function WindowApi:ToggleTransparency(enabled)
         isTransparent = enabled == true
-        pcall(rawWin.SetAcrylicBlurState, rawWin, isTransparent)
         applySurfaceLook()
     end
 

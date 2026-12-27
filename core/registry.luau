@@ -80,17 +80,28 @@ function Registry.Detect()
         end
     end
 
-    local expName = Registry.GetExperienceName(matched and matched.Name or nil)
     if matched then
         return {
             Kind = "Dedicated",
             Key = matched.Key,
             Name = matched.Name,
-            ExperienceName = expName,
+            ExperienceName = matched.Name,
             File = matched.File,
             PlaceId = pid,
             GameId = gid,
         }
+    end
+
+    -- For unrecognized games, resolve experience name with a short timeout so HTTP stalls never block boot
+    local expName = "Universal Experience"
+    local done = false
+    task.spawn(function()
+        expName = Registry.GetExperienceName("Universal Experience")
+        done = true
+    end)
+    local t0 = os.clock()
+    while not done and (os.clock() - t0) < 1.2 do
+        task.wait(0.05)
     end
 
     return {
