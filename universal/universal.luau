@@ -280,6 +280,9 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp,
     RepoBase = ConfigMeta.RepoBase,
     Icons = IconsMod,
+    ObsidianLib = type(ctx) == "table" and ctx.ObsidianLib or nil,
+    ObsidianTheme = type(ctx) == "table" and ctx.ObsidianTheme or nil,
+    ObsidianSave = type(ctx) == "table" and ctx.ObsidianSave or nil,
 })
 
 local function notify(title, content, dur)
@@ -545,6 +548,7 @@ local function cleanup()
     Window:Destroy()
     _G.__VxnqrCleanup = nil
 end
+pcall(function() Window:OnUnload(cleanup) end)
 _G.__VxnqrCleanup = cleanup
 
 do
@@ -580,7 +584,7 @@ do
     sec = colR:Section({ Title = "Interface", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
-        Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
+        Values = { "Obsidian", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })

@@ -883,6 +883,9 @@ local Window = UILib.CreateWindow({
     CustomPfp = ConfigMeta.CustomPfp or "assets/vxnqr_pfp.png",
     RepoBase = ConfigMeta.RepoBase or "",
     Icons = IconsMod,
+    ObsidianLib = type(LoaderCtx) == "table" and LoaderCtx.ObsidianLib or nil,
+    ObsidianTheme = type(LoaderCtx) == "table" and LoaderCtx.ObsidianTheme or nil,
+    ObsidianSave = type(LoaderCtx) == "table" and LoaderCtx.ObsidianSave or nil,
 })
 
 local function applyGlassVisibility()
@@ -1673,7 +1676,7 @@ sec:Button({
     end,
 })
 
-sec = tab:Section({ Title = "Target Radar", Opened = true })
+local sec = tab:Section({ Title = "Target Radar", Opened = true })
 UI.ParaRadar = sec:Paragraph({
     Title = "Matching Animals in Range",
     Desc = "Scanning stages...",
@@ -2413,7 +2416,7 @@ UI.HidePets = sec:Toggle({
 sec = colR:Section({ Title = "Interface & Server", Opened = true })
 UI.Theme = sec:Dropdown({
     Title = "Theme",
-    Values = { "Obsidian", "Crimson", "Gold", "Emerald", "Violet" },
+    Values = { "Obsidian", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
     Value = State.UiTheme,
     Callback = function(v)
         State.UiTheme = v
@@ -2711,12 +2714,16 @@ local function applyLoadedConfig(data)
             CyberCobalt = "Obsidian",
             Midnight = "Obsidian",
             Dark = "Obsidian",
-            CrimsonNoir = "Crimson",
-            Carbon = "Crimson",
-            Rose = "Crimson",
-            SakuraPlum = "Violet",
-            AmethystDusk = "Violet",
-            JadeForest = "Emerald",
+            Crimson = "Jester",
+            CrimsonNoir = "Jester",
+            Carbon = "Jester",
+            Rose = "Jester",
+            Gold = "Gruvbox",
+            Violet = "Tokyo Night",
+            SakuraPlum = "Tokyo Night",
+            AmethystDusk = "Tokyo Night",
+            Emerald = "Mint",
+            JadeForest = "Mint",
         }
         UI.Theme:Select(aliasMap[data.UiTheme] or data.UiTheme)
     end
@@ -2768,6 +2775,7 @@ local function cleanup()
 end
 _G.__SnipeAnimalsHubCleanup = cleanup
 _G.__VxnqrCleanup = cleanup
+pcall(function() Window:OnUnload(cleanup) end)
 
 local function disableAllAutomation()
     UI.AutoSnipe:Set(false)
