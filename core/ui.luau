@@ -30,18 +30,18 @@ end
 VxnqrUI.Themes = {
     Obsidian = {
         Name = "Obsidian",
-        Bg = Color3.fromRGB(14, 15, 19),
-        Sidebar = Color3.fromRGB(11, 12, 16),
-        HeaderTint = Color3.fromRGB(18, 20, 26),
-        Card = Color3.fromRGB(22, 23, 29),
-        Row = Color3.fromRGB(29, 31, 39),
-        RowHover = Color3.fromRGB(37, 40, 50),
-        Border = Color3.fromRGB(46, 49, 60),
+        Bg = Color3.fromRGB(12, 13, 17),
+        Sidebar = Color3.fromRGB(9, 10, 14),
+        HeaderTint = Color3.fromRGB(15, 17, 23),
+        Card = Color3.fromRGB(19, 21, 27),
+        Row = Color3.fromRGB(26, 29, 38),
+        RowHover = Color3.fromRGB(34, 38, 50),
+        Border = Color3.fromRGB(43, 47, 60),
         Accent = Color3.fromRGB(59, 130, 246),
         AccentLight = Color3.fromRGB(96, 165, 250),
         AccentSoft = Color3.fromRGB(30, 58, 138),
-        Text = Color3.fromRGB(244, 244, 246),
-        Muted = Color3.fromRGB(156, 163, 175),
+        Text = Color3.fromRGB(244, 245, 248),
+        Muted = Color3.fromRGB(148, 163, 184),
         Success = Color3.fromRGB(34, 197, 94),
         Warning = Color3.fromRGB(245, 158, 11),
         Danger = Color3.fromRGB(239, 68, 68),
@@ -849,10 +849,18 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
             ScaleType = Enum.ScaleType.Fit,
             Parent = header,
         })
+        local bodySep = make("Frame", {
+            Size = UDim2.new(1, -12, 0, 1),
+            Position = UDim2.fromOffset(6, 32),
+            BorderSizePixel = 0,
+            BackgroundTransparency = 0.65,
+            Visible = false,
+            Parent = wrap,
+        })
         local bodyList = make("Frame", {
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
-            Position = UDim2.fromOffset(0, 32),
+            Position = UDim2.fromOffset(0, 34),
             BackgroundTransparency = 1,
             Parent = wrap,
         })
@@ -890,25 +898,29 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         local function paintRows(animated)
             curLbl.Text = summaryText()
             local t = win.Theme
+            local idleText = t.Text:Lerp(t.Muted, 0.42)
             for vKey, info in pairs(rowButtons) do
                 local on = if multi then selectedSet[vKey] == true else (selectedSingle == vKey)
                 local targetBg = if on then t.AccentSoft else t.Bg
+                local targetAlpha = if on then 0.25 else 0.15
                 info.Bar.BackgroundColor3 = t.Accent
                 if animated then
-                    tween(info.Btn, FAST_TWEEN, { BackgroundColor3 = targetBg })
+                    tween(info.Btn, FAST_TWEEN, { BackgroundColor3 = targetBg, BackgroundTransparency = targetAlpha })
                     tween(info.Bar, FAST_TWEEN, { BackgroundTransparency = if on then 0 else 1 })
                 else
                     info.Btn.BackgroundColor3 = targetBg
+                    info.Btn.BackgroundTransparency = targetAlpha
                     info.Bar.BackgroundTransparency = if on then 0 else 1
                 end
-                info.Lbl.TextColor3 = if on then t.Text else t.Muted
+                info.Lbl.TextColor3 = if on then t.Text else idleText
             end
         end
 
         bindTheme(function(t)
             wrap.BackgroundColor3 = if isOpen then t.Bg else t.RowHover
-            wrap.BackgroundTransparency = if isOpen then surfaceAlpha(0.06) else 1
+            wrap.BackgroundTransparency = if isOpen then surfaceAlpha(0.04) else 1
             wrapStroke.Color = if isOpen then t.Accent else t.Border
+            bodySep.BackgroundColor3 = t.Border
             lbl.TextColor3 = t.Text
             curLbl.TextColor3 = t.AccentLight or t.Accent
             chev.ImageColor3 = t.Muted
@@ -979,11 +991,14 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 rowButtons[sVal] = { Btn = ob, Lbl = ol, Bar = obBar, Lower = string.lower(sVal) }
                 ob.MouseEnter:Connect(function()
                     local on = if multi then selectedSet[sVal] == true else (selectedSingle == sVal)
-                    if not on then tween(ob, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover }) end
+                    if not on then tween(ob, FAST_TWEEN, { BackgroundColor3 = win.Theme.RowHover, BackgroundTransparency = 0 }) end
                 end)
                 ob.MouseLeave:Connect(function()
                     local on = if multi then selectedSet[sVal] == true else (selectedSingle == sVal)
-                    tween(ob, FAST_TWEEN, { BackgroundColor3 = if on then win.Theme.AccentSoft else win.Theme.Bg })
+                    tween(ob, FAST_TWEEN, {
+                        BackgroundColor3 = if on then win.Theme.AccentSoft else win.Theme.Bg,
+                        BackgroundTransparency = if on then 0.25 else 0.15,
+                    })
                 end)
                 ob.Activated:Connect(function()
                     if multi then
@@ -1006,6 +1021,7 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
         function api:Close()
             if not isOpen then return end
             isOpen = false
+            bodySep.Visible = false
             tween(wrap, FAST_TWEEN, { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1 })
             tween(chev, FAST_TWEEN, { Rotation = 0 })
             tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Border, Transparency = 1 })
@@ -1043,9 +1059,10 @@ local function createContainerBuilder(ctx, parentList, nextOrderFn, ownerMeta)
                 for _, other in ipairs(win.OpenDropdowns) do if other ~= api then pcall(other.Close, other) end end
                 buildRowsLazy()
                 isOpen = true
-                local extra = optListH + 10 + (if searchBox then 28 else 0)
+                bodySep.Visible = true
+                local extra = optListH + 12 + (if searchBox then 28 else 0)
                 wrap.BackgroundColor3 = win.Theme.Bg
-                tween(wrap, MED_TWEEN, { Size = UDim2.new(1, 0, 0, 32 + extra), BackgroundTransparency = surfaceAlpha(0.06) })
+                tween(wrap, MED_TWEEN, { Size = UDim2.new(1, 0, 0, 32 + extra), BackgroundTransparency = surfaceAlpha(0.04) })
                 tween(chev, FAST_TWEEN, { Rotation = 180 })
                 tween(wrapStroke, FAST_TWEEN, { Color = win.Theme.Accent, Transparency = 0.45 })
             end
@@ -1372,7 +1389,7 @@ function VxnqrUI.CreateWindow(opts)
         logoStroke.Color = t.Accent
         logoIcon.ImageColor3 = t.Text
     end)
-    applyIcon(Icons, logoIcon, opts.Icon or "crosshair", repoBase, theme.Text)
+    applyIcon(Icons, logoIcon, opts.Icon or "vxnqr", repoBase, theme.Text)
 
     local titleLbl = make("TextLabel", {
         Text = win.Title,
@@ -1481,17 +1498,18 @@ function VxnqrUI.CreateWindow(opts)
 
     local function makeTopBtn(iconName, order, hoverColorFn, tipCallback)
         local btn = make("TextButton", {
-            Size = UDim2.fromOffset(28, 28),
+            Size = UDim2.fromOffset(26, 26),
             Text = "",
             AutoButtonColor = false,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
             LayoutOrder = order,
             Parent = ctrlRow,
         })
-        round(btn, 7)
+        round(btn, 6)
         local bScale = make("UIScale", { Scale = 1, Parent = btn })
-        local bStroke = make("UIStroke", { Thickness = 1, Transparency = 0.60, Parent = btn })
         local ic = make("ImageLabel", {
-            Size = UDim2.fromOffset(14, 14),
+            Size = UDim2.fromOffset(13, 13),
             Position = UDim2.fromScale(0.5, 0.5),
             AnchorPoint = Vector2.new(0.5, 0.5),
             BackgroundTransparency = 1,
@@ -1499,21 +1517,19 @@ function VxnqrUI.CreateWindow(opts)
             Parent = btn,
         })
         bindTheme(function(t)
-            btn.BackgroundColor3 = t.Row
-            btn.BackgroundTransparency = surfaceAlpha(0.06)
-            bStroke.Color = t.Border
-            ic.ImageColor3 = t.Text
+            btn.BackgroundColor3 = t.RowHover
+            ic.ImageColor3 = t.Muted
         end)
-        applyIcon(Icons, ic, iconName, repoBase, win.Theme.Text)
+        applyIcon(Icons, ic, iconName, repoBase, win.Theme.Muted)
         btn.MouseEnter:Connect(function()
             local hc = if hoverColorFn then hoverColorFn(win.Theme) else win.Theme.RowHover
-            tween(btn, FAST_TWEEN, { BackgroundColor3 = hc, BackgroundTransparency = 0.02 })
-            tween(bStroke, FAST_TWEEN, { Transparency = 0.25 })
+            tween(btn, FAST_TWEEN, { BackgroundColor3 = hc, BackgroundTransparency = 0.10 })
+            tween(ic, FAST_TWEEN, { ImageColor3 = win.Theme.Text })
             tween(bScale, FAST_TWEEN, { Scale = 1.06 })
         end)
         btn.MouseLeave:Connect(function()
-            tween(btn, FAST_TWEEN, { BackgroundColor3 = win.Theme.Row, BackgroundTransparency = surfaceAlpha(0.06) })
-            tween(bStroke, FAST_TWEEN, { Transparency = 0.60 })
+            tween(btn, FAST_TWEEN, { BackgroundTransparency = 1 })
+            tween(ic, FAST_TWEEN, { ImageColor3 = win.Theme.Muted })
             tween(bScale, FAST_TWEEN, { Scale = 1 })
         end)
         btn.Activated:Connect(function()
@@ -1601,38 +1617,8 @@ function VxnqrUI.CreateWindow(opts)
     pad(tabScroll, 8, 8, 4, 4)
     make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), Parent = tabScroll })
 
-    local tabIndicator = make("Frame", {
-        Name = "TabIndicator",
-        Size = UDim2.fromOffset(3, 18),
-        Position = UDim2.fromOffset(6, 14),
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 6,
-        Parent = sidebar,
-    })
-    round(tabIndicator, 2)
-    bindTheme(function(t) tabIndicator.BackgroundColor3 = t.Accent end)
-
-    local function syncTabIndicator(animated)
-        local target = win.CurrentTab
-        if not (target and target.Btn.Parent and sidebar.Parent) then return end
-        local s = math.max(mainScale.Scale, 0.25)
-        local relY = (target.Btn.AbsolutePosition.Y - sidebar.AbsolutePosition.Y) / s + (target.Btn.AbsoluteSize.Y / s - 18) / 2
-        local clampedY = math.clamp(math.floor(relY), 6, math.max(6, sidebar.AbsoluteSize.Y / s - profileH - 22))
-        tabIndicator.Visible = true
-        if animated then
-            tween(tabIndicator, FAST_TWEEN, { Size = UDim2.fromOffset(3, 24), Position = UDim2.fromOffset(6, clampedY - 3) })
-            task.delay(0.14, function()
-                if not win.Destroyed and win.CurrentTab == target then
-                    tween(tabIndicator, FAST_TWEEN, { Size = UDim2.fromOffset(3, 18), Position = UDim2.fromOffset(6, clampedY) })
-                end
-            end)
-        else
-            tabIndicator.Size = UDim2.fromOffset(3, 18)
-            tabIndicator.Position = UDim2.fromOffset(6, clampedY)
-        end
+    local function syncTabIndicator()
     end
-    track(tabScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function() syncTabIndicator(false) end))
 
     -- Bottom-Left User Profile Card (Roblox Player Avatar ONLY)
     local profileCard = make("Frame", {
@@ -1711,12 +1697,12 @@ function VxnqrUI.CreateWindow(opts)
         Parent = body,
     })
 
-    -- Floating Reopen Pill (Displays VXNQR Anime PFP when minimized)
-    local insetY = GuiService:GetGuiInset().Y
+    -- Floating Reopen Pill (Displays VXNQR Anime PFP when minimized, clear of chat/leaderboard/candy HUD)
     local openBtn = make("TextButton", {
         Name = "VxnqrOpenPill",
-        Size = UDim2.fromOffset(152, 36),
-        Position = if vp.X >= 900 then UDim2.new(0, 392, 0, insetY + 10) else UDim2.new(1, -162, 0, insetY + 10),
+        Size = UDim2.fromOffset(146, 36),
+        Position = UDim2.new(0.5, 0, 1, -16),
+        AnchorPoint = Vector2.new(0.5, 1),
         Text = "",
         AutoButtonColor = false,
         Visible = false,
@@ -1728,19 +1714,37 @@ function VxnqrUI.CreateWindow(opts)
     local openScale = make("UIScale", { Scale = 1, Parent = openBtn })
     local openStroke = make("UIStroke", { Thickness = 1.2, Transparency = 0.25, Parent = openBtn })
     local openPfp = make("ImageLabel", {
-        Size = UDim2.fromOffset(22, 22),
-        Position = UDim2.new(0, 7, 0.5, 0),
+        Size = UDim2.fromOffset(24, 24),
+        Position = UDim2.new(0, 6, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         ScaleType = Enum.ScaleType.Crop,
         BackgroundTransparency = 0,
         Parent = openBtn,
     })
-    round(openPfp, 11)
+    round(openPfp, 12)
+    local openFallbackIc = make("ImageLabel", {
+        Size = UDim2.fromOffset(14, 14),
+        Position = UDim2.fromScale(0.5, 0.5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        Visible = true,
+        Parent = openPfp,
+    })
+    local openDot = make("Frame", {
+        Size = UDim2.fromOffset(7, 7),
+        Position = UDim2.new(0, 24, 0.5, 8),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        ZIndex = 4,
+        Parent = openBtn,
+    })
+    round(openDot, 4)
+    local openDotStroke = make("UIStroke", { Thickness = 1.4, Parent = openDot })
     local openText = make("TextLabel", {
-        Size = UDim2.new(1, -40, 1, 0),
+        Size = UDim2.new(1, -42, 1, 0),
         Position = UDim2.new(0, 36, 0, 0),
         BackgroundTransparency = 1,
-        TextSize = 13,
+        TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
         Text = win.Title,
         Parent = openBtn,
@@ -1750,9 +1754,13 @@ function VxnqrUI.CreateWindow(opts)
         openBtn.BackgroundColor3 = t.Bg
         openBtn.BackgroundTransparency = surfaceAlpha(0.02)
         openStroke.Color = t.Border
-        openPfp.BackgroundColor3 = t.Row
+        openPfp.BackgroundColor3 = t.AccentSoft
+        openFallbackIc.ImageColor3 = t.Text
+        openDot.BackgroundColor3 = t.Success
+        openDotStroke.Color = t.Bg
         openText.TextColor3 = t.Text
     end)
+    applyIcon(Icons, openFallbackIc, "vxnqr", repoBase, win.Theme.Text)
 
     openBtn.MouseEnter:Connect(function()
         tween(openScale, FAST_TWEEN, { Scale = 1.04 })
@@ -1771,14 +1779,21 @@ function VxnqrUI.CreateWindow(opts)
         end
     end))
 
-    task.spawn(function()
+    local function syncOpenPillImage()
         if not Icons then return end
         local logoId, okLogo = if type(Icons.ResolveHubLogo) == "function"
             then Icons.ResolveHubLogo(win.PfpPath, win.RepoBase)
             else Icons.ResolveAvatar(win.PfpPath, win.RepoBase)
-        if okLogo and type(logoId) == "string" and logoId ~= "" then
+        if okLogo and type(logoId) == "string" and logoId ~= "" and openPfp.Parent then
             openPfp.Image = logoId
+            openPfp.BackgroundColor3 = win.Theme.Row
+            openFallbackIc.Visible = false
         end
+    end
+
+    task.spawn(function()
+        if not Icons then return end
+        syncOpenPillImage()
         local playerId = if type(Icons.ResolvePlayerAvatar) == "function"
             then Icons.ResolvePlayerAvatar()
             else Icons.InstantAvatarFallback()
@@ -2226,6 +2241,7 @@ function VxnqrUI.CreateWindow(opts)
         task.delay(0.17, function()
             if not win.Destroyed and win.Closed and win.TweenSeq == seq then
                 main.Visible = false
+                task.spawn(syncOpenPillImage)
                 openScale.Scale = 0.84
                 openBtn.Visible = true
                 tween(openScale, POP_TWEEN, { Scale = 1 })
@@ -2292,6 +2308,7 @@ function VxnqrUI.CreateWindow(opts)
             local catLbl = make("TextLabel", {
                 Text = string.upper(tostring(tOpts.Category)),
                 TextSize = 10,
+                TextTransparency = 0.28,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 Position = UDim2.fromOffset(8, 2),
                 Size = UDim2.new(1, -12, 1, -2),
@@ -2314,6 +2331,15 @@ function VxnqrUI.CreateWindow(opts)
             Parent = tabScroll,
         })
         round(tabBtn, 6)
+        local tPillBar = make("Frame", {
+            Size = UDim2.fromOffset(3, 16),
+            Position = UDim2.new(0, 3, 0.5, 0),
+            AnchorPoint = Vector2.new(0, 0.5),
+            BorderSizePixel = 0,
+            BackgroundTransparency = 1,
+            Parent = tabBtn,
+        })
+        round(tPillBar, 2)
         local tIcon = make("ImageLabel", {
             Size = UDim2.fromOffset(14, 14),
             Position = UDim2.new(0, 12, 0.5, 0),
@@ -2353,8 +2379,10 @@ function VxnqrUI.CreateWindow(opts)
         function tabObj:_setActive(on)
             self.Active = on
             local t = win.Theme
+            tPillBar.BackgroundColor3 = t.Accent
             if on then
                 tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = t.Card, BackgroundTransparency = surfaceAlpha(0) })
+                tween(tPillBar, FAST_TWEEN, { BackgroundTransparency = 0 })
                 tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 14, 0.5, 0) })
                 tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 34, 0, 0) })
                 tIconScale.Scale = 1.12
@@ -2363,6 +2391,7 @@ function VxnqrUI.CreateWindow(opts)
                 tIcon.ImageColor3 = t.AccentLight or t.Accent
             else
                 tween(tabBtn, FAST_TWEEN, { BackgroundColor3 = t.Row, BackgroundTransparency = 1 })
+                tween(tPillBar, FAST_TWEEN, { BackgroundTransparency = 1 })
                 tween(tIcon, FAST_TWEEN, { Position = UDim2.new(0, 12, 0.5, 0) })
                 tween(tTitle, FAST_TWEEN, { Position = UDim2.new(0, 32, 0, 0) })
                 tTitle.TextColor3 = t.Muted
@@ -2440,8 +2469,8 @@ function VxnqrUI.CreateWindow(opts)
                     TextSize = 9,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(10, 5),
-                    Size = UDim2.new(0.55, -8, 0, 12),
+                    Position = UDim2.fromOffset(12, 5),
+                    Size = UDim2.new(0.55, -12, 0, 12),
                     BackgroundTransparency = 1,
                     Parent = cell,
                 })
@@ -2450,11 +2479,12 @@ function VxnqrUI.CreateWindow(opts)
                 local subLbl = make("TextLabel", {
                     Text = tostring(st.Sub or ""),
                     TextSize = 9,
+                    TextTransparency = 0.22,
                     TextXAlignment = Enum.TextXAlignment.Right,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.new(1, -10, 0, 5),
+                    Position = UDim2.new(1, -12, 0, 5),
                     AnchorPoint = Vector2.new(1, 0),
-                    Size = UDim2.new(0.45, -8, 0, 12),
+                    Size = UDim2.new(0.45, -12, 0, 12),
                     BackgroundTransparency = 1,
                     Parent = cell,
                 })
@@ -2465,8 +2495,8 @@ function VxnqrUI.CreateWindow(opts)
                     TextSize = 12,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
-                    Position = UDim2.fromOffset(10, 18),
-                    Size = UDim2.new(1, -20, 0, 16),
+                    Position = UDim2.fromOffset(12, 18),
+                    Size = UDim2.new(1, -24, 0, 16),
                     BackgroundTransparency = 1,
                     Parent = cell,
                 })

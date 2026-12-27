@@ -1,21 +1,26 @@
 --[[
-    VXNQR HUB V3 - Custom Generated Icon Atlas, Logo & Avatar Resolver
-    Uses a single bundled 512x192 RGBA PNG atlas (assets/vxnqr_icons.png, 8x3 grid of 64x64 icons)
-    preloaded once during boot — zero per-icon HTTP requests and zero 404 UI stalls.
+    VXNQR HUB V4 - Custom 1024x384 Retina Vector Icon Atlas, Brand Crest & Avatar Resolver
+    Uses a single bundled 1024x384 RGBA PNG atlas (assets/vxnqr_icons.png, 8x3 grid of 128x128 icons)
+    preloaded into GPU memory during boot — zero stale-cache conflicts and zero blank PFP pills.
 ]]
 
 local Players = game:GetService("Players")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Icons = {}
 local _assetCache = {}
+local _inflight = {}
 local _atlasAssetId = nil
-local _atlasAttempted = false
+local _logoAssetId = nil
 
-local CELL_PX = 64
+local CELL_PX = 128
+local EXPECTED_ATLAS_W = 1024
+local CACHE_VERSION = "v4"
+local DEFAULT_REPO_BASE = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main"
 local ATLAS_PATH = "assets/vxnqr_icons.png"
 
 local ATLAS_MAP = {
-    -- Row 0: Navigation & Brand
+    -- Row 0: Navigation (128x128 cells)
     crosshair = { 0, 0 },
     snipe = { 0, 0 },
     warehouse = { 1, 0 },
@@ -27,6 +32,7 @@ local ATLAS_MAP = {
     eye = { 4, 0 },
     visuals = { 4, 0 },
     settings = { 5, 0 },
+    sliders = { 5, 0 },
     compass = { 6, 0 },
     universal = { 6, 0 },
     user = { 7, 0 },
@@ -42,9 +48,10 @@ local ATLAS_MAP = {
     ["chevron-right"] = { 5, 1 },
     shield = { 6, 1 },
     check = { 7, 1 },
-    -- Row 2: Utility & Telemetry
+    -- Row 2: Brand Crest & Utility
     server = { 0, 2 },
-    sliders = { 1, 2 },
+    vxnqr = { 1, 2 },
+    brand = { 1, 2 },
     key = { 2, 2 },
     target = { 3, 2 },
     activity = { 4, 2 },
@@ -55,17 +62,20 @@ local ATLAS_MAP = {
 }
 
 local SAFE_PLACEHOLDER_GLYPHS = {
+    vxnqr = "V",
+    brand = "V",
     crosshair = "+",
-    warehouse = "H",
+    warehouse = "#",
+    farm = "#",
     zap = "Z",
     sparkles = "*",
     eye = "O",
-    settings = "S",
+    settings = "=",
+    sliders = "=",
     shield = "V",
     server = "N",
     compass = "C",
     user = "U",
-    sliders = "=",
     key = "K",
     search = "?",
     layers = "#",
@@ -84,13 +94,27 @@ local function getHttpFetcher()
     return req
 end
 
-local function isValidImageBytes(bytes)
+local function readPngWidth(bytes)
+    if type(bytes) ~= "string" or #bytes < 24 or string.sub(bytes, 1, 4) ~= "\137PNG" then
+        return 0
+    end
+    local b1, b2, b3, b4 = string.byte(bytes, 17, 20)
+    return ((b1 * 256 + b2) * 256 + b3) * 256 + b4
+end
+
+local function isValidImageBytes(bytes, relPath)
     if type(bytes) ~= "string" or #bytes < 64 then
         return false
     end
     local h4 = string.sub(bytes, 1, 4)
     local h3 = string.sub(bytes, 1, 3)
-    return h4 == "\137PNG" or h3 == "\255\216\255"
+    if h4 == "\137PNG" then
+        if relPath == ATLAS_PATH and readPngWidth(bytes) ~= EXPECTED_ATLAS_W then
+            return false
+        end
+        return true
+    end
+    return h3 == "\255\216\255"
 end
 
 function Icons.HttpGetBytes(url, minBytes)
@@ -155,85 +179,116 @@ function Icons.LoadCustomImage(relPath, repoBase)
     if type(relPath) ~= "string" or relPath == "" then
         return nil
     end
-    local cacheKey = tostring(repoBase or "") .. "::" .. relPath
+    local resolvedRepo = if type(repoBase) == "string" and repoBase ~= "" then repoBase else DEFAULT_REPO_BASE
+    local cacheKey = resolvedRepo .. "::" .. CACHE_VERSION .. "::" .. relPath
     if _assetCache[cacheKey] ~= nil then
-        return if _assetCache[cacheKey] == false then nil else _assetCache[cacheKey]
+        return _assetCache[cacheKey]
     end
+    while _inflight[cacheKey] do
+        task.wait(0.04)
+    end
+    if _assetCache[cacheKey] ~= nil then
+        return _assetCache[cacheKey]
+    end
+
     local assetFn = (type(getcustomasset) == "function" and getcustomasset)
         or (type(getsynasset) == "function" and getsynasset)
     if not assetFn then
-        _assetCache[cacheKey] = false
         return nil
     end
 
-    local candidates = {
-        "vxnqr-hub/" .. relPath,
-        "VXNQRHub/" .. relPath,
-        relPath,
-    }
-    if type(isfile) == "function" then
-        for _, p in ipairs(candidates) do
-            if isfile(p) then
-                local validLocal = true
-                if type(readfile) == "function" then
-                    local okR, raw = pcall(readfile, p)
-                    if okR and not isValidImageBytes(raw) then
-                        validLocal = false
+    _inflight[cacheKey] = true
+    local result = nil
+
+    pcall(function()
+        local candidates = {
+            "VXNQRHub/" .. CACHE_VERSION .. "/" .. relPath,
+            "vxnqr-hub/" .. relPath,
+            relPath,
+        }
+        if type(isfile) == "function" then
+            for _, p in ipairs(candidates) do
+                if isfile(p) then
+                    local validLocal = true
+                    if type(readfile) == "function" then
+                        local okR, raw = pcall(readfile, p)
+                        if not okR or not isValidImageBytes(raw, relPath) then
+                            validLocal = false
+                        end
                     end
-                end
-                if validLocal then
-                    local ok, id = pcall(assetFn, p)
-                    if ok and type(id) == "string" and id ~= "" then
-                        _assetCache[cacheKey] = id
-                        return id
+                    if validLocal then
+                        local ok, id = pcall(assetFn, p)
+                        if ok and type(id) == "string" and id ~= "" then
+                            result = id
+                            return
+                        end
                     end
                 end
             end
         end
-    end
 
-    if type(repoBase) == "string" and repoBase ~= "" and type(writefile) == "function" and type(isfile) == "function" then
-        local savePath = "VXNQRHub/" .. relPath
-        local dir = string.match(savePath, "^(.*)/[^/]+$")
-        if dir then
-            ensureDir(dir)
-        end
-        local url = string.gsub(repoBase, "/+$", "") .. "/" .. relPath
-        local bytes = Icons.HttpGetBytes(url, 64)
-        if isValidImageBytes(bytes) then
-            local okW = pcall(writefile, savePath, bytes)
-            if okW and isfile(savePath) then
-                local okA, id = pcall(assetFn, savePath)
-                if okA and type(id) == "string" and id ~= "" then
-                    _assetCache[cacheKey] = id
-                    return id
+        if type(writefile) == "function" and type(isfile) == "function" then
+            local savePath = "VXNQRHub/" .. CACHE_VERSION .. "/" .. relPath
+            local dir = string.match(savePath, "^(.*)/[^/]+$")
+            if dir then
+                ensureDir(dir)
+            end
+            local url = string.gsub(resolvedRepo, "/+$", "") .. "/" .. relPath
+            local bytes = Icons.HttpGetBytes(url, 64)
+            if isValidImageBytes(bytes, relPath) then
+                local okW = pcall(writefile, savePath, bytes)
+                if okW and isfile(savePath) then
+                    local okA, id = pcall(assetFn, savePath)
+                    if okA and type(id) == "string" and id ~= "" then
+                        result = id
+                        return
+                    end
                 end
             end
         end
-    end
+    end)
 
-    _assetCache[cacheKey] = false
-    return nil
+    _inflight[cacheKey] = nil
+    if result then
+        _assetCache[cacheKey] = result
+    end
+    return result
 end
 
 function Icons.PreloadAtlas(repoBase)
     if _atlasAssetId then
         return _atlasAssetId
     end
-    if _atlasAttempted then
-        return nil
-    end
-    _atlasAttempted = true
     _atlasAssetId = Icons.LoadCustomImage(ATLAS_PATH, repoBase)
     return _atlasAssetId
 end
 
-function Icons.ResolveHubLogo(customRelPath, repoBase)
+function Icons.PreloadHubLogo(customRelPath, repoBase)
+    if _logoAssetId then
+        return _logoAssetId, true
+    end
     local custom = Icons.LoadCustomImage(customRelPath or "assets/vxnqr_pfp.png", repoBase)
     if custom then
+        _logoAssetId = custom
         return custom, true
     end
     return "", false
+end
+
+function Icons.PreloadAll(repoBase, customPfp)
+    local atlasId = Icons.PreloadAtlas(repoBase)
+    local logoId = Icons.PreloadHubLogo(customPfp or "assets/vxnqr_pfp.png", repoBase)
+    local list = {}
+    if type(atlasId) == "string" and atlasId ~= "" then table.insert(list, atlasId) end
+    if type(logoId) == "string" and logoId ~= "" then table.insert(list, logoId) end
+    if #list > 0 then
+        pcall(ContentProvider.PreloadAsync, ContentProvider, list)
+    end
+    return atlasId, logoId
+end
+
+function Icons.ResolveHubLogo(customRelPath, repoBase)
+    return Icons.PreloadHubLogo(customRelPath, repoBase)
 end
 
 function Icons.ResolvePlayerAvatar()
@@ -276,7 +331,7 @@ function Icons.Apply(targetImage, iconName, repoBase, fallbackColor)
     end
 
     local coords = ATLAS_MAP[iconName]
-    local atlasId = _atlasAssetId or (if not _atlasAttempted then Icons.PreloadAtlas(repoBase) else nil)
+    local atlasId = _atlasAssetId or Icons.PreloadAtlas(repoBase)
     if coords and type(atlasId) == "string" and atlasId ~= "" then
         targetImage.Image = atlasId
         targetImage.ImageRectSize = Vector2.new(CELL_PX, CELL_PX)

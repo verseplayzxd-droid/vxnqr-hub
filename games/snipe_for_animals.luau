@@ -875,7 +875,7 @@ local Window = UILib.CreateWindow({
     Title = ConfigMeta.HubName or "VXNQR HUB",
     Author = ExperienceName,
     TagText = ExperienceName,
-    Icon = "crosshair",
+    Icon = "vxnqr",
     Theme = State.UiTheme,
     Transparent = State.UiTransparent,
     Opacity = State.UiOpacity,
@@ -1696,7 +1696,7 @@ end
 
 -- ---------------- TAB 2: FARM ----------------
 do
-local tab = Window:Tab({ Title = "Farm", Icon = "warehouse", Category = "Automation" })
+local tab = Window:Tab({ Title = "Farm", Icon = "farm", Category = "Automation" })
 UI.KpiFarm = tab:Stats({
     { Key = "Slots", Label = "Equipped", Value = "0/8", Sub = "Active slots" },
     { Key = "Income", Label = "Income", Value = "$0/s", Sub = "Pet earnings", Color = "Success" },

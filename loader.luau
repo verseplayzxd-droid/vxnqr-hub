@@ -104,28 +104,32 @@ local function boot()
 
     local function runPipeline()
         local okPipe, pipeErr = pcall(function()
-            intro:SetProgress(0.16, "Loading game router...")
+            intro:SetProgress(0.14, "Loading router...", 1)
             local Registry, regErr = compileModule("core/registry.luau")
             if not Registry then
                 intro:ShowError(regErr, runPipeline)
                 return
             end
-            stepDelay(0.16)
+            stepDelay(0.14)
 
-            intro:SetProgress(0.36, "Detecting experience...")
+            intro:SetProgress(0.34, "Matching experience...", 2)
             local route = Registry.Detect()
             intro:SetGameText(route.ExperienceName, route.Kind)
-            stepDelay(0.20)
+            stepDelay(0.18)
 
-            -- Preload custom PNG icon atlas ONCE before building any UI widgets
-            intro:SetProgress(0.58, "Caching custom icon pack...")
-            if Icons and type(Icons.PreloadAtlas) == "function" then
-                pcall(Icons.PreloadAtlas, CONFIG.RepoBase)
+            -- Preload 1024x384 custom icon pack + anime PFP into GPU memory ONCE during boot
+            intro:SetProgress(0.56, "Syncing assets & icons...", 3)
+            if Icons then
+                if type(Icons.PreloadAll) == "function" then
+                    pcall(Icons.PreloadAll, CONFIG.RepoBase, CONFIG.CustomPfp)
+                elseif type(Icons.PreloadAtlas) == "function" then
+                    pcall(Icons.PreloadAtlas, CONFIG.RepoBase)
+                end
             end
 
             -- Phase 2 key check hook
             if CONFIG.RequireKey then
-                intro:SetProgress(0.66, "Verifying key access...")
+                intro:SetProgress(0.66, "Verifying key...", 3)
                 local KeySys, keyErr = compileModule("core/keysystem.luau")
                 if KeySys and type(KeySys.Verify) == "function" then
                     if not KeySys.Verify(CONFIG, intro) then
@@ -138,18 +142,18 @@ local function boot()
                 end
             end
 
-            intro:SetProgress(0.76, "Preparing VXNQR interface...")
+            intro:SetProgress(0.76, "Mounting interface...", 4)
             local UILib, uiErr = compileModule("core/ui.luau")
             if not UILib then
                 intro:ShowError(uiErr, runPipeline)
                 return
             end
 
-            intro:SetProgress(0.90, "Building " .. route.Name .. " workspace...")
+            intro:SetProgress(0.90, "Building " .. route.Name .. "...", 4)
             local modSrc, fetchErr = loadSource(route.File)
             if not modSrc then
                 if route.Kind == "Dedicated" then
-                    intro:SetProgress(0.92, "Fallback to Universal workspace...")
+                    intro:SetProgress(0.92, "Fallback to Universal...", 4)
                     modSrc, fetchErr = loadSource(Registry.UniversalFile)
                     if modSrc then
                         route.Kind = "Universal"
@@ -169,15 +173,15 @@ local function boot()
                 return
             end
 
-            -- Handshake: launch module synchronously builds hidden UI first, THEN closes intro + reveals cleanly
+            -- Handshake: build hidden UI first, hold briefly at 100%, then smoothly crossfade intro -> main hub
             local revealed = false
             local function finishBootAndReveal(revealFn)
                 if revealed then return end
                 revealed = true
-                intro:SetProgress(1.0, "Ready")
-                stepDelay(0.14)
+                intro:SetProgress(1.0, "Ready", 5)
+                task.wait(if fast then 0.08 else 0.22)
                 _G.__VxnqrBootedBefore = true
-                intro:Close(fast)
+                task.spawn(function() intro:Close(false) end)
                 if type(revealFn) == "function" then
                     pcall(revealFn)
                 end

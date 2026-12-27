@@ -1,7 +1,7 @@
 --[[
-    VXNQR HUB - Sleek Obsidian & Azure Animated Boot Splash
-    Neutral dark charcoal glass with one clean Azure shimmer sweep, anime PFP showcase,
-    detected game card with thumbnail, and instant error recovery / dismiss.
+    VXNQR HUB - Sleek Animated Obsidian Boot Loader
+    Layered depth glass card with orbiting Azure edge highlight, anime PFP pulse ring,
+    live game-detection capsule, 4-stage milestone track, and seamless crossfade reveal.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -69,71 +69,97 @@ function Intro.Start(opts)
     gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     gui.Parent = rootParent
 
-    -- Neutral dark backdrop scrim
     local scrim = Instance.new("Frame")
     scrim.Size = UDim2.fromScale(1, 1)
-    scrim.BackgroundColor3 = Color3.fromRGB(7, 8, 11)
+    scrim.BackgroundColor3 = Color3.fromRGB(6, 7, 10)
     scrim.BackgroundTransparency = 1
     scrim.BorderSizePixel = 0
     scrim.Parent = gui
 
-    local baseW, baseH = 442, 212
+    local baseW, baseH = 432, 224
     local card = Instance.new("Frame")
     card.Name = "BootCard"
     card.Size = UDim2.fromOffset(baseW, baseH)
-    card.Position = UDim2.fromScale(0.5, 0.5)
+    card.Position = UDim2.new(0.5, 0, 0.5, 14)
     card.AnchorPoint = Vector2.new(0.5, 0.5)
-    card.BackgroundColor3 = Color3.fromRGB(15, 16, 20)
+    card.BackgroundColor3 = Color3.fromRGB(13, 14, 19)
     card.BackgroundTransparency = 1
     card.Active = true
     card.ClipsDescendants = true
     card.Parent = gui
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 14)
+    corner.CornerRadius = UDim.new(0, 15)
     corner.Parent = card
 
+    -- Rotating subtle OLED Azure specular edge gradient on border
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(46, 49, 60)
-    stroke.Thickness = 1.2
+    stroke.Color = Color3.new(1, 1, 1)
+    stroke.Thickness = 1.25
     stroke.Transparency = 1
     stroke.Parent = card
 
+    local edgeGrad = Instance.new("UIGradient")
+    edgeGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 40, 52)),
+        ColorSequenceKeypoint.new(0.35, Color3.fromRGB(36, 40, 52)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 165, 250)),
+        ColorSequenceKeypoint.new(0.65, Color3.fromRGB(36, 40, 52)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 40, 52)),
+    })
+    edgeGrad.Parent = stroke
+
     local scale = Instance.new("UIScale")
-    scale.Scale = 0.88
+    scale.Scale = 0.92
     scale.Parent = card
 
-    -- Subtle clean Azure top shimmer line
-    local shimmerBar = Instance.new("Frame")
-    shimmerBar.Size = UDim2.new(1, 0, 0, 2)
-    shimmerBar.BorderSizePixel = 0
-    shimmerBar.BackgroundColor3 = Color3.new(1, 1, 1)
-    shimmerBar.ZIndex = 5
-    shimmerBar.Parent = card
-    local shimmerGrad = Instance.new("UIGradient")
-    shimmerGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 58, 138)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 165, 250)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 58, 138)),
-    })
-    shimmerGrad.Offset = Vector2.new(-1, 0)
-    shimmerGrad.Parent = shimmerBar
+    -- Soft radial accent ambient wash behind PFP (subtle, zero rainbow)
+    local ambientWash = Instance.new("Frame")
+    ambientWash.Size = UDim2.fromOffset(190, 190)
+    ambientWash.Position = UDim2.fromOffset(-42, -52)
+    ambientWash.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
+    ambientWash.BackgroundTransparency = 0.92
+    ambientWash.BorderSizePixel = 0
+    ambientWash.ZIndex = 1
+    ambientWash.Parent = card
+    local awC = Instance.new("UICorner")
+    awC.CornerRadius = UDim.new(1, 0)
+    awC.Parent = ambientWash
 
-    -- Custom Anime PFP showcase with sleek single-hue Azure rotating arc
+    -- Expanding soft ripple ring behind PFP
+    local pulseRing = Instance.new("Frame")
+    pulseRing.Size = UDim2.fromOffset(64, 64)
+    pulseRing.Position = UDim2.fromOffset(22, 22)
+    pulseRing.BackgroundTransparency = 1
+    pulseRing.ZIndex = 2
+    pulseRing.Parent = card
+    local prC = Instance.new("UICorner")
+    prC.CornerRadius = UDim.new(1, 0)
+    prC.Parent = pulseRing
+    local prStroke = Instance.new("UIStroke")
+    prStroke.Color = Color3.fromRGB(96, 165, 250)
+    prStroke.Thickness = 1.2
+    prStroke.Transparency = 0.55
+    prStroke.Parent = pulseRing
+    local prScale = Instance.new("UIScale")
+    prScale.Scale = 1
+    prScale.Parent = pulseRing
+
+    -- Rotating Azure halo ring around PFP
     local ringFrame = Instance.new("Frame")
     ringFrame.Size = UDim2.fromOffset(64, 64)
-    ringFrame.Position = UDim2.new(0, 22, 0, 24)
+    ringFrame.Position = UDim2.fromOffset(22, 22)
     ringFrame.BackgroundColor3 = Color3.new(1, 1, 1)
-    ringFrame.ZIndex = 2
+    ringFrame.ZIndex = 3
     ringFrame.Parent = card
     local ringC = Instance.new("UICorner")
     ringC.CornerRadius = UDim.new(1, 0)
     ringC.Parent = ringFrame
     local ringGrad = Instance.new("UIGradient")
     ringGrad.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(96, 165, 250)),
-        ColorSequenceKeypoint.new(0.45, Color3.fromRGB(59, 130, 246)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 39, 48)),
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(147, 197, 253)),
+        ColorSequenceKeypoint.new(0.4, Color3.fromRGB(59, 130, 246)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 34, 44)),
     })
     ringGrad.Parent = ringFrame
 
@@ -141,10 +167,10 @@ function Intro.Start(opts)
     pfpInner.Size = UDim2.fromOffset(58, 58)
     pfpInner.Position = UDim2.fromScale(0.5, 0.5)
     pfpInner.AnchorPoint = Vector2.new(0.5, 0.5)
-    pfpInner.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+    pfpInner.BackgroundColor3 = Color3.fromRGB(19, 21, 28)
     pfpInner.ScaleType = Enum.ScaleType.Crop
     pfpInner.Image = ""
-    pfpInner.ZIndex = 3
+    pfpInner.ZIndex = 4
     pfpInner.Parent = ringFrame
     local pfpC = Instance.new("UICorner")
     pfpC.CornerRadius = UDim.new(1, 0)
@@ -153,93 +179,123 @@ function Intro.Start(opts)
     pfpScale.Scale = 1
     pfpScale.Parent = pfpInner
 
-    -- Top-right Keyless badge + Dismiss button
-    local modeBadge = Instance.new("Frame")
-    modeBadge.Position = UDim2.new(1, -48, 0, 20)
-    modeBadge.AnchorPoint = Vector2.new(1, 0)
-    modeBadge.Size = UDim2.fromOffset(0, 22)
-    modeBadge.AutomaticSize = Enum.AutomaticSize.X
-    modeBadge.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
-    modeBadge.Parent = card
-    local mbC = Instance.new("UICorner")
-    mbC.CornerRadius = UDim.new(0, 6)
-    mbC.Parent = modeBadge
-    local mbStroke = Instance.new("UIStroke")
-    mbStroke.Thickness = 1
-    mbStroke.Color = Color3.fromRGB(48, 52, 66)
-    mbStroke.Parent = modeBadge
-    local mbP = Instance.new("UIPadding")
-    mbP.PaddingLeft = UDim.new(0, 8)
-    mbP.PaddingRight = UDim.new(0, 8)
-    mbP.Parent = modeBadge
+    -- Brand Wordmark + Tagline
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Position = UDim2.fromOffset(100, 25)
+    titleLbl.Size = UDim2.new(1, -184, 0, 24)
+    titleLbl.BackgroundTransparency = 1
+    applyFont(titleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    titleLbl.TextSize = 20
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.TextColor3 = Color3.fromRGB(246, 247, 250)
+    titleLbl.Text = hubName
+    titleLbl.ZIndex = 3
+    titleLbl.Parent = card
+
+    local subRow = Instance.new("Frame")
+    subRow.Position = UDim2.fromOffset(100, 52)
+    subRow.Size = UDim2.new(1, -122, 0, 18)
+    subRow.BackgroundTransparency = 1
+    subRow.ZIndex = 3
+    subRow.Parent = card
+    local subLayout = Instance.new("UIListLayout")
+    subLayout.FillDirection = Enum.FillDirection.Horizontal
+    subLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+    subLayout.Padding = UDim.new(0, 7)
+    subLayout.Parent = subRow
+
+    local modePill = Instance.new("Frame")
+    modePill.Size = UDim2.fromOffset(0, 18)
+    modePill.AutomaticSize = Enum.AutomaticSize.X
+    modePill.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
+    modePill.LayoutOrder = 1
+    modePill.Parent = subRow
+    local mpC = Instance.new("UICorner")
+    mpC.CornerRadius = UDim.new(0, 5)
+    mpC.Parent = modePill
+    local mpS = Instance.new("UIStroke")
+    mpS.Color = Color3.fromRGB(46, 52, 68)
+    mpS.Thickness = 1
+    mpS.Parent = modePill
+    local mpPad = Instance.new("UIPadding")
+    mpPad.PaddingLeft = UDim.new(0, 7)
+    mpPad.PaddingRight = UDim.new(0, 7)
+    mpPad.Parent = modePill
     local badgeLbl = Instance.new("TextLabel")
     badgeLbl.Size = UDim2.fromScale(0, 1)
     badgeLbl.AutomaticSize = Enum.AutomaticSize.X
     badgeLbl.BackgroundTransparency = 1
-    applyFont(badgeLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
-    badgeLbl.TextSize = 10
-    badgeLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
+    applyFont(badgeLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+    badgeLbl.TextSize = 9
+    badgeLbl.TextColor3 = Color3.fromRGB(96, 165, 250)
     badgeLbl.Text = if opts.RequireKey then "KEY GATE" else "KEYLESS"
-    badgeLbl.Parent = modeBadge
+    badgeLbl.Parent = modePill
 
+    local subLbl = Instance.new("TextLabel")
+    subLbl.Size = UDim2.fromOffset(0, 18)
+    subLbl.AutomaticSize = Enum.AutomaticSize.X
+    subLbl.BackgroundTransparency = 1
+    applyFont(subLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+    subLbl.TextSize = 11
+    subLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
+    subLbl.Text = "Auto-Router · v4"
+    subLbl.LayoutOrder = 2
+    subLbl.Parent = subRow
+
+    -- Top-right ghost dismiss button
     local dismissBtn = Instance.new("TextButton")
-    dismissBtn.Size = UDim2.fromOffset(22, 22)
+    dismissBtn.Size = UDim2.fromOffset(24, 24)
     dismissBtn.Position = UDim2.new(1, -18, 0, 20)
     dismissBtn.AnchorPoint = Vector2.new(1, 0)
-    dismissBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 38)
-    applyFont(dismissBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    dismissBtn.TextSize = 11
-    dismissBtn.TextColor3 = Color3.fromRGB(156, 163, 175)
-    dismissBtn.Text = "X"
+    dismissBtn.BackgroundColor3 = Color3.fromRGB(30, 34, 44)
+    dismissBtn.BackgroundTransparency = 1
+    dismissBtn.Text = ""
     dismissBtn.AutoButtonColor = false
     dismissBtn.ZIndex = 6
     dismissBtn.Parent = card
     local disC = Instance.new("UICorner")
     disC.CornerRadius = UDim.new(0, 6)
     disC.Parent = dismissBtn
+    local dismissIc = Instance.new("ImageLabel")
+    dismissIc.Size = UDim2.fromOffset(12, 12)
+    dismissIc.Position = UDim2.fromScale(0.5, 0.5)
+    dismissIc.AnchorPoint = Vector2.new(0.5, 0.5)
+    dismissIc.BackgroundTransparency = 1
+    dismissIc.ScaleType = Enum.ScaleType.Fit
+    dismissIc.ImageColor3 = Color3.fromRGB(148, 163, 184)
+    dismissIc.Parent = dismissBtn
+    if Icons and type(Icons.Apply) == "function" then
+        Icons.Apply(dismissIc, "x", repoBase, Color3.fromRGB(148, 163, 184))
+    else
+        dismissBtn.Text = "X"
+        dismissBtn.TextColor3 = Color3.fromRGB(148, 163, 184)
+        applyFont(dismissBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
+        dismissBtn.TextSize = 11
+    end
 
-    -- Wordmark + subtitle
-    local titleLbl = Instance.new("TextLabel")
-    titleLbl.Position = UDim2.new(0, 100, 0, 28)
-    titleLbl.Size = UDim2.new(1, -196, 0, 26)
-    titleLbl.BackgroundTransparency = 1
-    applyFont(titleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    titleLbl.TextSize = 22
-    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-    titleLbl.TextColor3 = Color3.fromRGB(244, 244, 246)
-    titleLbl.Text = hubName
-    titleLbl.Parent = card
-
-    local subLbl = Instance.new("TextLabel")
-    subLbl.Position = UDim2.new(0, 100, 0, 56)
-    subLbl.Size = UDim2.new(1, -120, 0, 16)
-    subLbl.BackgroundTransparency = 1
-    applyFont(subLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
-    subLbl.TextSize = 11
-    subLbl.TextXAlignment = Enum.TextXAlignment.Left
-    subLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
-    subLbl.Text = "Experience Router"
-    subLbl.Parent = card
-
-    -- Detected Experience Card
+    -- Detected Experience Capsule
     local expStrip = Instance.new("Frame")
-    expStrip.Position = UDim2.new(0, 22, 0, 102)
-    expStrip.Size = UDim2.new(1, -44, 0, 48)
-    expStrip.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+    expStrip.Position = UDim2.fromOffset(22, 98)
+    expStrip.Size = UDim2.new(1, -44, 0, 50)
+    expStrip.BackgroundColor3 = Color3.fromRGB(19, 21, 28)
+    expStrip.ZIndex = 3
     expStrip.Parent = card
     local expC = Instance.new("UICorner")
     expC.CornerRadius = UDim.new(0, 10)
     expC.Parent = expStrip
     local expStroke = Instance.new("UIStroke")
-    expStroke.Color = Color3.fromRGB(44, 47, 58)
+    expStroke.Color = Color3.fromRGB(40, 44, 56)
     expStroke.Thickness = 1
     expStroke.Parent = expStrip
+    local expScale = Instance.new("UIScale")
+    expScale.Scale = 1
+    expScale.Parent = expStrip
 
     local gameIcon = Instance.new("ImageLabel")
-    gameIcon.Size = UDim2.fromOffset(32, 32)
+    gameIcon.Size = UDim2.fromOffset(34, 34)
     gameIcon.Position = UDim2.new(0, 8, 0.5, 0)
     gameIcon.AnchorPoint = Vector2.new(0, 0.5)
-    gameIcon.BackgroundColor3 = Color3.fromRGB(30, 32, 40)
+    gameIcon.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
     gameIcon.ScaleType = Enum.ScaleType.Crop
     gameIcon.Image = if Icons and type(Icons.ResolveGameIcon) == "function" then Icons.ResolveGameIcon() else ""
     gameIcon.Parent = expStrip
@@ -248,85 +304,143 @@ function Intro.Start(opts)
     giC.Parent = gameIcon
 
     local gameTitleLbl = Instance.new("TextLabel")
-    gameTitleLbl.Position = UDim2.new(0, 50, 0, 7)
-    gameTitleLbl.Size = UDim2.new(1, -150, 0, 18)
+    gameTitleLbl.Position = UDim2.fromOffset(52, 8)
+    gameTitleLbl.Size = UDim2.new(1, -152, 0, 18)
     gameTitleLbl.BackgroundTransparency = 1
     applyFont(gameTitleLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    gameTitleLbl.TextSize = 14
+    gameTitleLbl.TextSize = 13
     gameTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
     gameTitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    gameTitleLbl.TextColor3 = Color3.fromRGB(244, 244, 246)
-    gameTitleLbl.Text = "Scanning experience"
+    gameTitleLbl.TextColor3 = Color3.fromRGB(244, 245, 248)
+    gameTitleLbl.Text = "Scanning experience..."
     gameTitleLbl.Parent = expStrip
 
     local gameSubLbl = Instance.new("TextLabel")
-    gameSubLbl.Position = UDim2.new(0, 50, 0, 26)
-    gameSubLbl.Size = UDim2.new(1, -150, 0, 14)
+    gameSubLbl.Position = UDim2.fromOffset(52, 27)
+    gameSubLbl.Size = UDim2.new(1, -152, 0, 14)
     gameSubLbl.BackgroundTransparency = 1
     applyFont(gameSubLbl, Enum.FontWeight.Regular, Enum.Font.BuilderSans)
-    gameSubLbl.TextSize = 11
+    gameSubLbl.TextSize = 10
     gameSubLbl.TextXAlignment = Enum.TextXAlignment.Left
-    gameSubLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
+    gameSubLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
     gameSubLbl.Text = "Place " .. tostring(game.PlaceId)
     gameSubLbl.Parent = expStrip
 
     local routePill = Instance.new("Frame")
     routePill.Position = UDim2.new(1, -10, 0.5, 0)
     routePill.AnchorPoint = Vector2.new(1, 0.5)
-    routePill.Size = UDim2.fromOffset(82, 22)
-    routePill.BackgroundColor3 = Color3.fromRGB(32, 35, 44)
+    routePill.Size = UDim2.fromOffset(88, 22)
+    routePill.BackgroundColor3 = Color3.fromRGB(28, 32, 42)
     routePill.Parent = expStrip
     local rpC = Instance.new("UICorner")
     rpC.CornerRadius = UDim.new(0, 6)
     rpC.Parent = routePill
+    local routeDot = Instance.new("Frame")
+    routeDot.Size = UDim2.fromOffset(6, 6)
+    routeDot.Position = UDim2.new(0, 8, 0.5, 0)
+    routeDot.AnchorPoint = Vector2.new(0, 0.5)
+    routeDot.BackgroundColor3 = Color3.fromRGB(148, 163, 184)
+    routeDot.BorderSizePixel = 0
+    routeDot.Parent = routePill
+    local rdC = Instance.new("UICorner")
+    rdC.CornerRadius = UDim.new(1, 0)
+    rdC.Parent = routeDot
     local routeLbl = Instance.new("TextLabel")
-    routeLbl.Size = UDim2.fromScale(1, 1)
+    routeLbl.Position = UDim2.fromOffset(17, 0)
+    routeLbl.Size = UDim2.new(1, -21, 1, 0)
     routeLbl.BackgroundTransparency = 1
     applyFont(routeLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    routeLbl.TextSize = 10
-    routeLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
-    routeLbl.Text = "SCANNING"
+    routeLbl.TextSize = 9
+    routeLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
+    routeLbl.Text = "DETECTING"
     routeLbl.Parent = routePill
 
-    -- Step text + percentage
+    -- 4 Minimalist Milestone Nodes (Init -> Detect -> Assets -> Mount)
+    local stageNames = { "Init", "Detect", "Assets", "Mount" }
+    local stageNodes = {}
+    local railWrap = Instance.new("Frame")
+    railWrap.Position = UDim2.fromOffset(22, 162)
+    railWrap.Size = UDim2.new(1, -44, 0, 14)
+    railWrap.BackgroundTransparency = 1
+    railWrap.ZIndex = 3
+    railWrap.Parent = card
+
+    for i, sName in ipairs(stageNames) do
+        local frac = (i - 1) / (#stageNames - 1)
+        local anchorX = if i == 1 then 0 elseif i == #stageNames then 1 else 0.5
+        local node = Instance.new("Frame")
+        node.Position = UDim2.fromScale(frac, 0.5)
+        node.AnchorPoint = Vector2.new(anchorX, 0.5)
+        node.Size = UDim2.fromOffset(0, 14)
+        node.AutomaticSize = Enum.AutomaticSize.X
+        node.BackgroundTransparency = 1
+        node.Parent = railWrap
+        local nL = Instance.new("UIListLayout")
+        nL.FillDirection = Enum.FillDirection.Horizontal
+        nL.VerticalAlignment = Enum.VerticalAlignment.Center
+        nL.Padding = UDim.new(0, 5)
+        nL.Parent = node
+        local dot = Instance.new("Frame")
+        dot.Size = UDim2.fromOffset(6, 6)
+        dot.BackgroundColor3 = Color3.fromRGB(52, 58, 74)
+        dot.BorderSizePixel = 0
+        dot.Parent = node
+        local dc = Instance.new("UICorner")
+        dc.CornerRadius = UDim.new(1, 0)
+        dc.Parent = dot
+        local nl = Instance.new("TextLabel")
+        nl.Size = UDim2.fromOffset(0, 14)
+        nl.AutomaticSize = Enum.AutomaticSize.X
+        nl.BackgroundTransparency = 1
+        applyFont(nl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
+        nl.TextSize = 10
+        nl.TextColor3 = Color3.fromRGB(100, 112, 134)
+        nl.Text = sName
+        nl.Parent = node
+        stageNodes[i] = { Dot = dot, Label = nl }
+    end
+
+    -- Status line + Percentage + Fluid Progress Rail
     local stepLbl = Instance.new("TextLabel")
-    stepLbl.Position = UDim2.new(0, 22, 0, 164)
-    stepLbl.Size = UDim2.new(1, -96, 0, 16)
+    stepLbl.Position = UDim2.fromOffset(22, 184)
+    stepLbl.Size = UDim2.new(1, -96, 0, 15)
     stepLbl.BackgroundTransparency = 1
     applyFont(stepLbl, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
-    stepLbl.TextSize = 12
+    stepLbl.TextSize = 11
     stepLbl.TextXAlignment = Enum.TextXAlignment.Left
     stepLbl.TextTruncate = Enum.TextTruncate.AtEnd
-    stepLbl.TextColor3 = Color3.fromRGB(156, 163, 175)
-    stepLbl.Text = "Preparing runtime..."
+    stepLbl.TextColor3 = Color3.fromRGB(165, 176, 196)
+    stepLbl.Text = "Starting runtime..."
+    stepLbl.ZIndex = 3
     stepLbl.Parent = card
 
     local pctLbl = Instance.new("TextLabel")
-    pctLbl.Position = UDim2.new(1, -22, 0, 164)
+    pctLbl.Position = UDim2.new(1, -22, 0, 184)
     pctLbl.AnchorPoint = Vector2.new(1, 0)
-    pctLbl.Size = UDim2.fromOffset(54, 16)
+    pctLbl.Size = UDim2.fromOffset(52, 15)
     pctLbl.BackgroundTransparency = 1
     applyFont(pctLbl, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    pctLbl.TextSize = 12
+    pctLbl.TextSize = 11
     pctLbl.TextXAlignment = Enum.TextXAlignment.Right
     pctLbl.TextColor3 = Color3.fromRGB(96, 165, 250)
-    pctLbl.Text = "5%"
+    pctLbl.Text = "4%"
+    pctLbl.ZIndex = 3
     pctLbl.Parent = card
 
-    -- Single-hue sleek progress rail
     local barTrack = Instance.new("Frame")
-    barTrack.Position = UDim2.new(0, 22, 0, 186)
-    barTrack.Size = UDim2.new(1, -44, 0, 6)
-    barTrack.BackgroundColor3 = Color3.fromRGB(32, 35, 44)
+    barTrack.Position = UDim2.fromOffset(22, 204)
+    barTrack.Size = UDim2.new(1, -44, 0, 4)
+    barTrack.BackgroundColor3 = Color3.fromRGB(28, 32, 42)
     barTrack.BorderSizePixel = 0
     barTrack.ClipsDescendants = true
+    barTrack.ZIndex = 3
     barTrack.Parent = card
     local trC = Instance.new("UICorner")
     trC.CornerRadius = UDim.new(1, 0)
     trC.Parent = barTrack
 
     local barFill = Instance.new("Frame")
-    barFill.Size = UDim2.new(0.05, 0, 1, 0)
+    barFill.Size = UDim2.new(0.04, 0, 1, 0)
     barFill.BackgroundColor3 = Color3.new(1, 1, 1)
     barFill.BorderSizePixel = 0
     barFill.Parent = barTrack
@@ -336,26 +450,27 @@ function Intro.Start(opts)
     local fillGrad = Instance.new("UIGradient")
     fillGrad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Color3.fromRGB(37, 99, 235)),
-        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 165, 250)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(59, 130, 246)),
+        ColorSequenceKeypoint.new(0.65, Color3.fromRGB(59, 130, 246)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(147, 197, 253)),
     })
     fillGrad.Offset = Vector2.new(-0.8, 0)
     fillGrad.Parent = barFill
 
     -- Action row (errors only)
     local actionRow = Instance.new("Frame")
-    actionRow.Position = UDim2.new(0, 22, 1, -40)
-    actionRow.Size = UDim2.new(1, -44, 0, 30)
+    actionRow.Position = UDim2.new(0, 22, 1, -38)
+    actionRow.Size = UDim2.new(1, -44, 0, 28)
     actionRow.BackgroundTransparency = 1
     actionRow.Visible = false
+    actionRow.ZIndex = 4
     actionRow.Parent = card
 
     local retryBtn = Instance.new("TextButton")
-    retryBtn.Size = UDim2.fromOffset(112, 28)
+    retryBtn.Size = UDim2.fromOffset(108, 28)
     retryBtn.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
     retryBtn.TextColor3 = Color3.fromRGB(248, 250, 252)
     applyFont(retryBtn, Enum.FontWeight.Bold, Enum.Font.BuilderSansBold)
-    retryBtn.TextSize = 12
+    retryBtn.TextSize = 11
     retryBtn.Text = "Retry"
     retryBtn.AutoButtonColor = false
     retryBtn.Parent = actionRow
@@ -364,12 +479,12 @@ function Intro.Start(opts)
     rc.Parent = retryBtn
 
     local closeBtn = Instance.new("TextButton")
-    closeBtn.Size = UDim2.fromOffset(92, 28)
-    closeBtn.Position = UDim2.fromOffset(120, 0)
-    closeBtn.BackgroundColor3 = Color3.fromRGB(34, 37, 46)
+    closeBtn.Size = UDim2.fromOffset(88, 28)
+    closeBtn.Position = UDim2.fromOffset(116, 0)
+    closeBtn.BackgroundColor3 = Color3.fromRGB(30, 34, 44)
     closeBtn.TextColor3 = Color3.fromRGB(209, 213, 219)
     applyFont(closeBtn, Enum.FontWeight.Medium, Enum.Font.BuilderSansMedium)
-    closeBtn.TextSize = 12
+    closeBtn.TextSize = 11
     closeBtn.Text = "Close"
     closeBtn.AutoButtonColor = false
     closeBtn.Parent = actionRow
@@ -382,9 +497,14 @@ function Intro.Start(opts)
     local animConn = RunService.RenderStepped:Connect(function()
         if dead or not gui.Parent then return end
         local elapsed = os.clock() - t0
-        ringGrad.Rotation = (elapsed * 165) % 360
-        shimmerGrad.Offset = Vector2.new(-1 + ((elapsed * 1.35) % 2), 0)
-        fillGrad.Offset = Vector2.new(-1 + ((elapsed * 1.75) % 2), 0)
+        ringGrad.Rotation = (elapsed * 155) % 360
+        edgeGrad.Rotation = (elapsed * 48) % 360
+        fillGrad.Offset = Vector2.new(-0.9 + ((elapsed * 1.45) % 1.8), 0)
+        local pPhase = (elapsed * 0.55) % 1
+        prScale.Scale = 1 + pPhase * 0.34
+        prStroke.Transparency = 0.52 + pPhase * 0.48
+        local pulseAlpha = 0.5 + 0.5 * math.sin(elapsed * 4.5)
+        routeDot.BackgroundTransparency = 0.1 + pulseAlpha * 0.45
     end)
 
     task.spawn(function()
@@ -395,25 +515,49 @@ function Intro.Start(opts)
             if not dead and pfpInner.Parent and type(img) == "string" and img ~= "" then
                 pfpInner.Image = img
                 if okLogo then
-                    pfpScale.Scale = 0.84
-                    safeTween(pfpScale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+                    pfpScale.Scale = 0.85
+                    safeTween(pfpScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
                 end
             end
         end
     end)
 
-    safeTween(scrim, TweenInfo.new(if fastMode then 0.14 else 0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.52 })
-    safeTween(card, TweenInfo.new(if fastMode then 0.14 else 0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.03 })
-    safeTween(stroke, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = 0.15 })
-    safeTween(scale, TweenInfo.new(if fastMode then 0.14 else 0.30, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+    safeTween(scrim, TweenInfo.new(if fastMode then 0.12 else 0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.56 })
+    safeTween(card, TweenInfo.new(if fastMode then 0.12 else 0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0.02,
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+    })
+    safeTween(stroke, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = 0.18 })
+    safeTween(scale, TweenInfo.new(if fastMode then 0.12 else 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 
     local ctrl = {}
+    local curStage = 0
+
+    local function highlightStage(stageIdx)
+        if stageIdx <= curStage then return end
+        curStage = stageIdx
+        for i, n in ipairs(stageNodes) do
+            if i < stageIdx then
+                safeTween(n.Dot, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(34, 197, 94) })
+                safeTween(n.Label, TweenInfo.new(0.2), { TextColor3 = Color3.fromRGB(203, 213, 225) })
+            elseif i == stageIdx then
+                safeTween(n.Dot, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(96, 165, 250) })
+                safeTween(n.Label, TweenInfo.new(0.2), { TextColor3 = Color3.fromRGB(244, 245, 248) })
+            else
+                safeTween(n.Dot, TweenInfo.new(0.2), { BackgroundColor3 = Color3.fromRGB(52, 58, 74) })
+                safeTween(n.Label, TweenInfo.new(0.2), { TextColor3 = Color3.fromRGB(100, 112, 134) })
+            end
+        end
+    end
+    highlightStage(1)
 
     dismissBtn.MouseEnter:Connect(function()
-        safeTween(dismissBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(48, 52, 66), TextColor3 = Color3.fromRGB(239, 68, 68) })
+        safeTween(dismissBtn, TweenInfo.new(0.14), { BackgroundTransparency = 0.1 })
+        safeTween(dismissIc, TweenInfo.new(0.14), { ImageColor3 = Color3.fromRGB(239, 68, 68) })
     end)
     dismissBtn.MouseLeave:Connect(function()
-        safeTween(dismissBtn, TweenInfo.new(0.14), { BackgroundColor3 = Color3.fromRGB(28, 30, 38), TextColor3 = Color3.fromRGB(156, 163, 175) })
+        safeTween(dismissBtn, TweenInfo.new(0.14), { BackgroundTransparency = 1 })
+        safeTween(dismissIc, TweenInfo.new(0.14), { ImageColor3 = Color3.fromRGB(148, 163, 184) })
     end)
     dismissBtn.Activated:Connect(function() ctrl:Close(true) end)
 
@@ -423,35 +567,40 @@ function Intro.Start(opts)
         local kindTxt = tostring(routeKind or "Dedicated")
         local isDed = string.lower(kindTxt) == "dedicated"
         gameTitleLbl.Text = nameTxt
-        gameSubLbl.Text = if isDed then "Dedicated module matched" else "Universal fallback module"
+        gameSubLbl.Text = if isDed then ("Dedicated module · Place " .. tostring(game.PlaceId)) else ("Universal mode · Place " .. tostring(game.PlaceId))
         routeLbl.Text = string.upper(kindTxt)
+        routeDot.BackgroundColor3 = if isDed then Color3.fromRGB(34, 197, 94) else Color3.fromRGB(96, 165, 250)
         safeTween(routePill, TweenInfo.new(0.2), {
-            BackgroundColor3 = if isDed then Color3.fromRGB(30, 58, 138) else Color3.fromRGB(46, 49, 60),
+            BackgroundColor3 = if isDed then Color3.fromRGB(20, 44, 92) else Color3.fromRGB(36, 40, 52),
         })
-        routeLbl.TextColor3 = if isDed then Color3.fromRGB(191, 219, 254) else Color3.fromRGB(229, 231, 235)
+        routeLbl.TextColor3 = if isDed then Color3.fromRGB(191, 219, 254) else Color3.fromRGB(226, 232, 240)
+        expScale.Scale = 0.965
+        safeTween(expScale, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
         safeTween(expStroke, TweenInfo.new(0.22), { Color = Color3.fromRGB(59, 130, 246) })
     end
 
-    function ctrl:SetProgress(pct, statusText)
+    function ctrl:SetProgress(pct, statusText, explicitStage)
         if dead or not gui.Parent then return end
         local clamped = math.clamp(pct or 0, 0.04, 1)
         pctLbl.Text = tostring(math.round(clamped * 100)) .. "%"
         if statusText then stepLbl.Text = tostring(statusText) end
-        safeTween(barFill, TweenInfo.new(if fastMode then 0.10 else 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        local inferred = explicitStage or (if clamped >= 0.99 then 5 elseif clamped >= 0.72 then 4 elseif clamped >= 0.48 then 3 elseif clamped >= 0.25 then 2 else 1)
+        highlightStage(inferred)
+        safeTween(barFill, TweenInfo.new(if fastMode then 0.09 else 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
             Size = UDim2.new(clamped, 0, 1, 0),
         })
     end
 
     function ctrl:ShowError(errMsg, onRetry)
         if dead or not gui.Parent then return end
-        stroke.Color = Color3.fromRGB(239, 68, 68)
+        edgeGrad.Color = ColorSequence.new(Color3.fromRGB(239, 68, 68))
         fillGrad.Color = ColorSequence.new(Color3.fromRGB(239, 68, 68))
         pctLbl.TextColor3 = Color3.fromRGB(248, 113, 113)
         gameTitleLbl.TextColor3 = Color3.fromRGB(248, 113, 113)
         gameTitleLbl.Text = "Loader interrupted"
         gameSubLbl.Text = tostring(errMsg or "Download failed")
         stepLbl.Text = "Check connection or retry"
-        card.Size = UDim2.fromOffset(baseW, baseH + 38)
+        card.Size = UDim2.fromOffset(baseW, baseH + 40)
         actionRow.Visible = true
         retryBtn.Visible = type(onRetry) == "function"
 
@@ -467,14 +616,22 @@ function Intro.Start(opts)
                 if cConn then cConn:Disconnect() end
                 actionRow.Visible = false
                 card.Size = UDim2.fromOffset(baseW, baseH)
-                stroke.Color = Color3.fromRGB(46, 49, 60)
+                edgeGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 40, 52)),
+                    ColorSequenceKeypoint.new(0.35, Color3.fromRGB(36, 40, 52)),
+                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 165, 250)),
+                    ColorSequenceKeypoint.new(0.65, Color3.fromRGB(36, 40, 52)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 40, 52)),
+                })
                 fillGrad.Color = ColorSequence.new({
                     ColorSequenceKeypoint.new(0, Color3.fromRGB(37, 99, 235)),
-                    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(96, 165, 250)),
-                    ColorSequenceKeypoint.new(1, Color3.fromRGB(59, 130, 246)),
+                    ColorSequenceKeypoint.new(0.65, Color3.fromRGB(59, 130, 246)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(147, 197, 253)),
                 })
                 pctLbl.TextColor3 = Color3.fromRGB(96, 165, 250)
-                gameTitleLbl.TextColor3 = Color3.fromRGB(244, 244, 246)
+                gameTitleLbl.TextColor3 = Color3.fromRGB(244, 245, 248)
+                curStage = 0
+                highlightStage(1)
                 task.spawn(onRetry)
             end)
         end
@@ -484,15 +641,18 @@ function Intro.Start(opts)
         if dead then return end
         dead = true
         if animConn then animConn:Disconnect() end
-        if immediate or fastMode then
+        if immediate then
             if gui.Parent then gui:Destroy() end
             return
         end
-        safeTween(scrim, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
-        safeTween(scale, TweenInfo.new(0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = 0.90 })
-        safeTween(card, TweenInfo.new(0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
-        safeTween(stroke, TweenInfo.new(0.18), { Transparency = 1 })
-        task.wait(0.22)
+        safeTween(scrim, TweenInfo.new(0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { BackgroundTransparency = 1 })
+        safeTween(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = 0.93 })
+        safeTween(card, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0.5, 0, 0.5, -10),
+        })
+        safeTween(stroke, TweenInfo.new(0.16), { Transparency = 1 })
+        task.wait(0.20)
         if gui.Parent then gui:Destroy() end
     end
 
