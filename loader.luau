@@ -303,11 +303,16 @@ local function boot()
                 revealed = true
                 setProg(1.0, (route.Name or "VXNQR HUB") .. " ready", 4)
                 _G.__VxnqrBootedBefore = true
-                task.wait(if fast then 0.08 else 0.24)
+                if intro and type(intro.ShowSuccess) == "function" then
+                    pcall(function() intro:ShowSuccess((route.ExperienceName or route.Name or "Script") .. " loaded") end)
+                    task.wait(if fast then 0.22 else 0.55)
+                else
+                    task.wait(if fast then 0.08 else 0.24)
+                end
                 if intro and type(intro.Close) == "function" then
                     pcall(function() intro:Close(false) end)
                 end
-                task.wait(if fast then 0.04 else 0.14)
+                task.wait(if fast then 0.04 else 0.16)
                 if type(revealFn) == "function" then
                     pcall(revealFn)
                 end
