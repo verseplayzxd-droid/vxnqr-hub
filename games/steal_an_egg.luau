@@ -211,9 +211,9 @@ local State = {
     AntiAfk = true,
 
     -- UI
-    UiTheme = "Obsidian",
+    UiTheme = "Rainbow",
     UiTransparent = true,
-    UiOpacity = 92,
+    UiOpacity = 68,
     ToggleKey = "RightControl",
 }
 
@@ -811,7 +811,7 @@ do
     local secUi = colL:Section({ Title = "Appearance", Opened = true })
     UI.UiTheme = secUi:Dropdown({
         Title = "Theme",
-        Values = { "Obsidian", "Graphite", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
+        Values = { "Rainbow", "Obsidian", "Graphite", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })

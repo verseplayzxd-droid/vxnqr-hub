@@ -582,7 +582,7 @@ do
     sec = colR:Section({ Title = "Interface", Opened = true })
     UI.UiTheme = sec:Dropdown({
         Title = "Theme",
-        Values = { "Obsidian", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
+        Values = { "Rainbow", "Obsidian", "Graphite", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
         Value = State.UiTheme,
         Callback = function(v) State.UiTheme = v Window:SetTheme(v) end,
     })

@@ -1,10 +1,10 @@
 --[[
-    VXNQR UI v2 - Pure-Luau Frosted Glass UI Library
+    VXNQR UI v2.5 - Pure-Luau Smoked Frosted Glass UI Library
     Zero external UI dependencies, gethui()-native, zero Lighting/Camera anti-cheat triggers.
-    Features: Smoked translucent glassmorphism, Inter/Montserrat + RobotoMono typography,
-    true 2-column cards, 4-card KPI telemetry strip, global search bar, segmented pills,
-    searchable single/multi dropdowns, keybinds, 9 live themes, toast notifications,
-    modal dialogs, dead-center animated pop-in, and draggable Anime PFP reopen pill.
+    Features: True smoked translucent glass, Anime PFP header logo, Montserrat/GothamSSm/RobotoMono
+    typography, live Rainbow/Chroma animated accents + rotating border sheen, tactile click ripple +
+    bounce on every interaction, animated dropdowns & tab transitions, 4-card KPI strip,
+    true 2-column layout, global search bar, 9 themes, notifications, dialogs, & PFP reopen pill.
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -29,6 +29,18 @@ local FALLBACK_ICON_IDS = {
 }
 
 local THEMES = {
+    Rainbow = {
+        Shell = Color3.fromRGB(10, 14, 24),
+        Sidebar = Color3.fromRGB(7, 10, 18),
+        Card = Color3.fromRGB(15, 20, 34),
+        Control = Color3.fromRGB(22, 29, 48),
+        Accent = Color3.fromRGB(59, 130, 246),
+        AccentAlt = Color3.fromRGB(56, 189, 248),
+        Stroke = Color3.fromRGB(59, 130, 246),
+        Text = Color3.fromRGB(246, 248, 255),
+        Muted = Color3.fromRGB(165, 178, 200),
+        IsRainbow = true,
+    },
     Obsidian = {
         Shell = Color3.fromRGB(10, 14, 24),
         Sidebar = Color3.fromRGB(8, 11, 19),
@@ -38,40 +50,40 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(56, 189, 248),
         Stroke = Color3.fromRGB(59, 130, 246),
         Text = Color3.fromRGB(244, 247, 252),
-        Muted = Color3.fromRGB(148, 163, 184),
+        Muted = Color3.fromRGB(156, 170, 192),
     },
     Graphite = {
-        Shell = Color3.fromRGB(16, 17, 21),
-        Sidebar = Color3.fromRGB(12, 13, 16),
-        Card = Color3.fromRGB(23, 25, 31),
-        Control = Color3.fromRGB(31, 34, 42),
+        Shell = Color3.fromRGB(16, 17, 22),
+        Sidebar = Color3.fromRGB(12, 13, 17),
+        Card = Color3.fromRGB(24, 26, 33),
+        Control = Color3.fromRGB(33, 36, 46),
         Accent = Color3.fromRGB(99, 102, 241),
         AccentAlt = Color3.fromRGB(129, 140, 248),
         Stroke = Color3.fromRGB(148, 163, 184),
         Text = Color3.fromRGB(244, 245, 248),
-        Muted = Color3.fromRGB(156, 163, 175),
+        Muted = Color3.fromRGB(162, 170, 184),
     },
     ["Tokyo Night"] = {
         Shell = Color3.fromRGB(14, 17, 28),
-        Sidebar = Color3.fromRGB(11, 13, 22),
+        Sidebar = Color3.fromRGB(10, 13, 22),
         Card = Color3.fromRGB(20, 25, 42),
         Control = Color3.fromRGB(28, 35, 58),
         Accent = Color3.fromRGB(122, 162, 247),
         AccentAlt = Color3.fromRGB(125, 207, 255),
         Stroke = Color3.fromRGB(122, 162, 247),
         Text = Color3.fromRGB(236, 242, 255),
-        Muted = Color3.fromRGB(154, 165, 206),
+        Muted = Color3.fromRGB(158, 170, 210),
     },
     Nord = {
-        Shell = Color3.fromRGB(22, 27, 36),
-        Sidebar = Color3.fromRGB(18, 22, 30),
-        Card = Color3.fromRGB(30, 37, 49),
-        Control = Color3.fromRGB(40, 49, 64),
+        Shell = Color3.fromRGB(20, 25, 34),
+        Sidebar = Color3.fromRGB(16, 20, 28),
+        Card = Color3.fromRGB(28, 35, 48),
+        Control = Color3.fromRGB(38, 47, 63),
         Accent = Color3.fromRGB(136, 192, 208),
         AccentAlt = Color3.fromRGB(143, 188, 187),
         Stroke = Color3.fromRGB(136, 192, 208),
         Text = Color3.fromRGB(236, 239, 244),
-        Muted = Color3.fromRGB(165, 176, 194),
+        Muted = Color3.fromRGB(168, 180, 198),
     },
     Catppuccin = {
         Shell = Color3.fromRGB(19, 18, 30),
@@ -82,7 +94,7 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(203, 166, 247),
         Stroke = Color3.fromRGB(180, 190, 254),
         Text = Color3.fromRGB(240, 242, 252),
-        Muted = Color3.fromRGB(166, 173, 200),
+        Muted = Color3.fromRGB(170, 178, 206),
     },
     Dracula = {
         Shell = Color3.fromRGB(20, 18, 28),
@@ -93,7 +105,7 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(255, 121, 198),
         Stroke = Color3.fromRGB(189, 147, 249),
         Text = Color3.fromRGB(248, 248, 242),
-        Muted = Color3.fromRGB(168, 174, 204),
+        Muted = Color3.fromRGB(174, 180, 210),
     },
     Mint = {
         Shell = Color3.fromRGB(10, 20, 18),
@@ -104,7 +116,7 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(45, 212, 191),
         Stroke = Color3.fromRGB(52, 211, 153),
         Text = Color3.fromRGB(236, 253, 245),
-        Muted = Color3.fromRGB(148, 185, 172),
+        Muted = Color3.fromRGB(154, 192, 178),
     },
     Jester = {
         Shell = Color3.fromRGB(22, 13, 18),
@@ -115,7 +127,7 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(251, 113, 133),
         Stroke = Color3.fromRGB(244, 63, 94),
         Text = Color3.fromRGB(253, 242, 246),
-        Muted = Color3.fromRGB(190, 156, 168),
+        Muted = Color3.fromRGB(194, 160, 172),
     },
     Gruvbox = {
         Shell = Color3.fromRGB(24, 21, 18),
@@ -126,7 +138,7 @@ local THEMES = {
         AccentAlt = Color3.fromRGB(254, 128, 25),
         Stroke = Color3.fromRGB(250, 189, 47),
         Text = Color3.fromRGB(251, 241, 199),
-        Muted = Color3.fromRGB(189, 174, 147),
+        Muted = Color3.fromRGB(192, 178, 152),
     },
 }
 
@@ -135,8 +147,8 @@ local STAT_COLORS = {
     Success = Color3.fromRGB(74, 222, 128),
     Warning = Color3.fromRGB(251, 191, 36),
     Danger = Color3.fromRGB(248, 113, 113),
-    Muted = Color3.fromRGB(148, 163, 184),
-    Default = Color3.fromRGB(244, 247, 252),
+    Muted = Color3.fromRGB(160, 174, 196),
+    Default = Color3.fromRGB(246, 248, 255),
 }
 
 local VxnqrUI = {}
@@ -174,20 +186,20 @@ local function applyFont(obj, familyUrl, weight, fallbackEnum)
     end
 end
 
-local FONT_INTER = "rbxassetid://12187365364"
-local FONT_MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
+local FONT_DISPLAY = "rbxasset://fonts/families/Montserrat.json"
+local FONT_BODY = "rbxasset://fonts/families/GothamSSm.json"
 local FONT_MONO = "rbxasset://fonts/families/RobotoMono.json"
 
-local function styleDisplayFont(obj, bold)
-    applyFont(obj, FONT_MONTSERRAT, bold and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold, bold and Enum.Font.GothamBold or Enum.Font.GothamMedium)
+local function styleDisplayFont(obj, extraBold)
+    applyFont(obj, FONT_DISPLAY, extraBold and Enum.FontWeight.ExtraBold or Enum.FontWeight.Bold, Enum.Font.GothamBold)
 end
 
 local function styleBodyFont(obj, semi)
-    applyFont(obj, FONT_INTER, semi and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium, semi and Enum.Font.GothamMedium or Enum.Font.Gotham)
+    applyFont(obj, FONT_BODY, semi and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium, semi and Enum.Font.GothamMedium or Enum.Font.Gotham)
 end
 
 local function styleMonoFont(obj)
-    applyFont(obj, FONT_MONO, Enum.FontWeight.SemiBold, Enum.Font.Code)
+    applyFont(obj, FONT_MONO, Enum.FontWeight.Bold, Enum.Font.Code)
 end
 
 local function resolveIconAsset(Icons, iconName, repoBase)
@@ -259,6 +271,43 @@ local function formatSliderText(val, prec, suffix)
     return txt .. (suffix or "")
 end
 
+-- Tactile click ripple + subtle spring bounce on every clickable element
+local function attachClickFX(btn, getAccentColor)
+    btn.ClipsDescendants = true
+    local sc = Instance.new("UIScale")
+    sc.Scale = 1
+    sc.Parent = btn
+
+    btn.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            tw(sc, 0.08, { Scale = 0.96 }, Enum.EasingStyle.Quad)
+
+            local rip = Instance.new("Frame")
+            rip.AnchorPoint = Vector2.new(0.5, 0.5)
+            local relX = inp.Position.X - btn.AbsolutePosition.X
+            local relY = inp.Position.Y - btn.AbsolutePosition.Y
+            rip.Position = UDim2.fromOffset(relX, relY)
+            rip.Size = UDim2.fromOffset(6, 6)
+            rip.BackgroundColor3 = (getAccentColor and getAccentColor()) or Color3.new(1, 1, 1)
+            rip.BackgroundTransparency = 0.55
+            rip.BorderSizePixel = 0
+            rip.ZIndex = btn.ZIndex + 2
+            rip.Parent = btn
+            Instance.new("UICorner", rip).CornerRadius = UDim.new(1, 0)
+
+            local maxD = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 2.1
+            local rTw = tw(rip, 0.36, { Size = UDim2.fromOffset(maxD, maxD), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint)
+            rTw.Completed:Once(function() pcall(function() rip:Destroy() end) end)
+        end
+    end)
+
+    btn.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            tw(sc, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+        end
+    end)
+end
+
 local function makeDraggable(handle, target)
     local dragging = false
     local dragStart, startPos
@@ -291,9 +340,9 @@ local function createFloatingPill(opts)
     pill.Visible = false
     pill.AnchorPoint = Vector2.new(0.5, 0)
     pill.Position = UDim2.new(0.5, 0, 0, 14)
-    pill.Size = UDim2.fromOffset(150, 38)
+    pill.Size = UDim2.fromOffset(154, 40)
     pill.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
-    pill.BackgroundTransparency = 0.14
+    pill.BackgroundTransparency = 0.22
     pill.BorderSizePixel = 0
     pill.ZIndex = 50
     pill.Parent = opts.Parent
@@ -301,13 +350,13 @@ local function createFloatingPill(opts)
 
     local stroke = Instance.new("UIStroke")
     stroke.Color = opts.Accent or Color3.fromRGB(59, 130, 246)
-    stroke.Thickness = 1.2
-    stroke.Transparency = 0.32
+    stroke.Thickness = 1.35
+    stroke.Transparency = 0.22
     stroke.Parent = pill
 
     local pfpFrame = Instance.new("Frame")
-    pfpFrame.Size = UDim2.fromOffset(26, 26)
-    pfpFrame.Position = UDim2.new(0, 7, 0.5, -13)
+    pfpFrame.Size = UDim2.fromOffset(28, 28)
+    pfpFrame.Position = UDim2.new(0, 7, 0.5, -14)
     pfpFrame.BackgroundColor3 = Color3.fromRGB(22, 28, 44)
     pfpFrame.BorderSizePixel = 0
     pfpFrame.Parent = pill
@@ -331,11 +380,11 @@ local function createFloatingPill(opts)
 
     local lbl = Instance.new("TextLabel")
     lbl.BackgroundTransparency = 1
-    lbl.Position = UDim2.fromOffset(40, 0)
-    lbl.Size = UDim2.new(1, -58, 1, 0)
+    lbl.Position = UDim2.fromOffset(42, 0)
+    lbl.Size = UDim2.new(1, -60, 1, 0)
     styleDisplayFont(lbl, true)
     lbl.Text = tostring(opts.Title or "VXNQR HUB")
-    lbl.TextColor3 = Color3.fromRGB(244, 247, 252)
+    lbl.TextColor3 = Color3.fromRGB(246, 248, 255)
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = pill
@@ -385,15 +434,18 @@ function VxnqrUI.CreateWindow(opts)
     local repoBase = opts.RepoBase or REPO_BASE_DEFAULT
     local toggleKc = resolveKeyCode(opts.ToggleKey or opts.Keybind)
     local isTransparent = (opts.Transparent ~= false)
-    local opacityPct = math.clamp(tonumber(opts.Opacity) or 84, 45, 100)
-    local currentThemeName = THEMES[tostring(opts.Theme or "Obsidian")] and tostring(opts.Theme) or "Obsidian"
-    local theme = THEMES[currentThemeName]
+    -- Default smoked glass opacity = 68% (0.32 transparency so world shows through cleanly)
+    local opacityPct = math.clamp(tonumber(opts.Opacity) or 68, 40, 100)
+    local reqTheme = tostring(opts.Theme or "Rainbow")
+    local currentThemeName = THEMES[reqTheme] and reqTheme or "Rainbow"
+    local theme = table.clone(THEMES[currentThemeName])
+    local isRainbow = (currentThemeName == "Rainbow")
     local isRevealed = not (opts.DeferShow == true)
 
     local cam = workspace.CurrentCamera
     local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-    local winW = math.clamp(math.floor(vp.X - 48), 540, 780)
-    local winH = math.clamp(math.floor(vp.Y - 72), 380, 520)
+    local winW = math.clamp(math.floor(vp.X - 48), 540, 790)
+    local winH = math.clamp(math.floor(vp.Y - 72), 380, 525)
 
     local rootParent = getSafeUiRoot()
     for _, c in ipairs(rootParent:GetChildren()) do
@@ -411,23 +463,29 @@ function VxnqrUI.CreateWindow(opts)
     gui:SetAttribute("VXNQR_UI", true)
     gui.Parent = rootParent
 
-    -- Themeable instance registry
+    -- Theme & Rainbow hook registries
     local themeHooks = {}
+    local accentHooks = {}
     local function registerThemeHook(fn)
         table.insert(themeHooks, fn)
         fn(theme, isTransparent, opacityPct)
     end
+    local function registerAccentHook(fn)
+        table.insert(accentHooks, fn)
+        fn(theme.Accent, theme.AccentAlt)
+    end
+    local function getLiveAccent() return theme.Accent end
 
     local function getGlassAlpha(role)
         if not isTransparent then return 0 end
-        local baseT = math.clamp(1 - (opacityPct / 100), 0.04, 0.45)
+        local baseT = math.clamp(1 - (opacityPct / 100), 0.06, 0.56)
         if role == "Shell" then return baseT
-        elseif role == "Sidebar" then return math.clamp(baseT + 0.04, 0.05, 0.50)
-        elseif role == "Card" then return math.clamp(baseT - 0.04, 0.02, 0.36)
-        else return math.clamp(baseT - 0.06, 0.01, 0.30) end
+        elseif role == "Sidebar" then return math.clamp(baseT + 0.04, 0.08, 0.60)
+        elseif role == "Card" then return math.clamp(baseT - 0.08, 0.04, 0.44)
+        else return math.clamp(baseT - 0.12, 0.02, 0.36) end
     end
 
-    -- Main centered window frame
+    -- Main centered frosted glass shell
     local shell = Instance.new("Frame")
     shell.Name = "MainShell"
     shell.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -437,12 +495,20 @@ function VxnqrUI.CreateWindow(opts)
     shell.ClipsDescendants = true
     shell.Visible = isRevealed
     shell.Parent = gui
-    Instance.new("UICorner", shell).CornerRadius = UDim.new(0, 14)
+    Instance.new("UICorner", shell).CornerRadius = UDim.new(0, 15)
 
     local shellStroke = Instance.new("UIStroke")
-    shellStroke.Thickness = 1.25
-    shellStroke.Transparency = 0.42
+    shellStroke.Thickness = 1.6
+    shellStroke.Transparency = 0.20
     shellStroke.Parent = shell
+
+    local strokeGrad = Instance.new("UIGradient")
+    strokeGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(59, 130, 246)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(34, 211, 238)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(168, 85, 247)),
+    })
+    strokeGrad.Parent = shellStroke
 
     local shellScale = Instance.new("UIScale")
     shellScale.Scale = 1
@@ -451,12 +517,12 @@ function VxnqrUI.CreateWindow(opts)
     registerThemeHook(function(th)
         shell.BackgroundColor3 = th.Shell
         shell.BackgroundTransparency = getGlassAlpha("Shell")
-        shellStroke.Color = th.Stroke
+        shellStroke.Color = Color3.new(1, 1, 1)
     end)
 
-    -- Top Header Bar (48px)
+    -- Top Header Bar (52px)
     local header = Instance.new("Frame")
-    header.Size = UDim2.new(1, 0, 0, 48)
+    header.Size = UDim2.new(1, 0, 0, 52)
     header.BackgroundTransparency = 1
     header.Parent = shell
     makeDraggable(header, shell)
@@ -465,21 +531,44 @@ function VxnqrUI.CreateWindow(opts)
     headerDiv.Position = UDim2.new(0, 0, 1, -1)
     headerDiv.Size = UDim2.new(1, 0, 0, 1)
     headerDiv.BackgroundColor3 = Color3.new(1, 1, 1)
-    headerDiv.BackgroundTransparency = 0.92
+    headerDiv.BackgroundTransparency = 0.88
     headerDiv.BorderSizePixel = 0
     headerDiv.Parent = header
 
-    local emblem = Instance.new("ImageLabel")
-    emblem.Position = UDim2.new(0, 16, 0.5, -9)
-    emblem.Size = UDim2.fromOffset(18, 18)
-    emblem.BackgroundTransparency = 1
-    emblem.Image = resolveIconAsset(Icons, opts.Icon or "vxnqr", repoBase) or ""
-    emblem.Parent = header
-    registerThemeHook(function(th) emblem.ImageColor3 = th.AccentAlt end)
+    -- Circular VXNQR Anime PFP Logo in top-left header with glowing animated ring
+    local logoRing = Instance.new("Frame")
+    logoRing.Position = UDim2.new(0, 14, 0.5, -15)
+    logoRing.Size = UDim2.fromOffset(30, 30)
+    logoRing.BackgroundColor3 = Color3.fromRGB(18, 24, 38)
+    logoRing.BorderSizePixel = 0
+    logoRing.Parent = header
+    Instance.new("UICorner", logoRing).CornerRadius = UDim.new(1, 0)
+    local logoStroke = Instance.new("UIStroke")
+    logoStroke.Thickness = 1.6
+    logoStroke.Color = theme.Accent
+    logoStroke.Parent = logoRing
+    registerAccentHook(function(acc) logoStroke.Color = acc end)
+
+    local logoImg = Instance.new("ImageLabel")
+    logoImg.Size = UDim2.fromScale(1, 1)
+    logoImg.BackgroundTransparency = 1
+    logoImg.ScaleType = Enum.ScaleType.Crop
+    logoImg.Image = resolveIconAsset(Icons, "vxnqr", repoBase) or ""
+    logoImg.Parent = logoRing
+    Instance.new("UICorner", logoImg).CornerRadius = UDim.new(1, 0)
+
+    if Icons and type(Icons.ResolveHubLogo) == "function" then
+        task.spawn(function()
+            local ok, img = pcall(Icons.ResolveHubLogo, opts.CustomPfp or "assets/vxnqr_pfp.png", repoBase)
+            if ok and type(img) == "string" and img ~= "" then
+                logoImg.Image = img
+            end
+        end)
+    end
 
     local titleLbl = Instance.new("TextLabel")
-    titleLbl.Position = UDim2.fromOffset(42, 0)
-    titleLbl.Size = UDim2.new(0, 118, 1, 0)
+    titleLbl.Position = UDim2.fromOffset(52, 0)
+    titleLbl.Size = UDim2.new(0, 108, 1, 0)
     titleLbl.BackgroundTransparency = 1
     styleDisplayFont(titleLbl, true)
     titleLbl.Text = tostring(opts.Title or "VXNQR HUB")
@@ -492,29 +581,33 @@ function VxnqrUI.CreateWindow(opts)
     local expPill = Instance.new("TextLabel")
     expPill.Visible = subTxt ~= ""
     expPill.AnchorPoint = Vector2.new(0, 0.5)
-    expPill.Position = UDim2.new(0, 152, 0.5, 0)
-    expPill.Size = UDim2.fromOffset(math.clamp(#subTxt * 7 + 20, 84, 156), 22)
+    expPill.Position = UDim2.new(0, 162, 0.5, 0)
+    expPill.Size = UDim2.fromOffset(0, 22)
+    expPill.AutomaticSize = Enum.AutomaticSize.X
     expPill.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
-    expPill.BackgroundTransparency = 0.25
+    expPill.BackgroundTransparency = 0.22
     styleBodyFont(expPill, true)
     expPill.Text = subTxt
     expPill.TextColor3 = Color3.fromRGB(74, 222, 128)
     expPill.TextSize = 11
-    expPill.TextTruncate = Enum.TextTruncate.AtEnd
     expPill.Parent = header
     Instance.new("UICorner", expPill).CornerRadius = UDim.new(1, 0)
+    local epPad = Instance.new("UIPadding")
+    epPad.PaddingLeft = UDim.new(0, 10)
+    epPad.PaddingRight = UDim.new(0, 10)
+    epPad.Parent = expPill
 
     -- Global Search Box in Header
     local searchBox = Instance.new("Frame")
     searchBox.AnchorPoint = Vector2.new(1, 0.5)
     searchBox.Position = UDim2.new(1, -108, 0.5, 0)
-    searchBox.Size = UDim2.fromOffset(math.clamp(winW - 440, 130, 210), 28)
+    searchBox.Size = UDim2.fromOffset(math.clamp(winW - 470, 118, 200), 28)
     searchBox.BorderSizePixel = 0
     searchBox.Parent = header
     Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 8)
     local searchStroke = Instance.new("UIStroke")
     searchStroke.Color = Color3.new(1, 1, 1)
-    searchStroke.Transparency = 0.90
+    searchStroke.Transparency = 0.88
     searchStroke.Parent = searchBox
     registerThemeHook(function(th)
         searchBox.BackgroundColor3 = th.Control
@@ -537,7 +630,6 @@ function VxnqrUI.CreateWindow(opts)
         searchInput.PlaceholderColor3 = th.Muted
     end)
 
-    -- Header Action Buttons (Theme Cycle, Minimize, Close)
     local function makeHeaderBtn(xOff, txt)
         local b = Instance.new("TextButton")
         b.AutoButtonColor = false
@@ -545,30 +637,31 @@ function VxnqrUI.CreateWindow(opts)
         b.Position = UDim2.new(1, xOff, 0.5, 0)
         b.Size = UDim2.fromOffset(26, 26)
         b.BorderSizePixel = 0
-        styleDisplayFont(b, true)
+        styleDisplayFont(b, false)
         b.Text = txt
         b.TextSize = 13
         b.Parent = header
         Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
         registerThemeHook(function(th)
             b.BackgroundColor3 = th.Control
-            b.BackgroundTransparency = 0.35
+            b.BackgroundTransparency = 0.30
             b.TextColor3 = th.Muted
         end)
-        b.MouseEnter:Connect(function() tw(b, 0.12, { BackgroundTransparency = 0.1, TextColor3 = theme.Text }) end)
-        b.MouseLeave:Connect(function() tw(b, 0.12, { BackgroundTransparency = 0.35, TextColor3 = theme.Muted }) end)
+        attachClickFX(b, getLiveAccent)
+        b.MouseEnter:Connect(function() tw(b, 0.12, { BackgroundTransparency = 0.08, TextColor3 = theme.Text }) end)
+        b.MouseLeave:Connect(function() tw(b, 0.12, { BackgroundTransparency = 0.30, TextColor3 = theme.Muted }) end)
         return b
     end
 
-    local themeBtn = makeHeaderBtn(-72, "◐")
+    local themeBtn = makeHeaderBtn(-72, "🌈")
     local minBtn = makeHeaderBtn(-42, "–")
     local closeBtn = makeHeaderBtn(-12, "×")
 
-    -- Left Sidebar (158px)
-    local sideW = if winW < 600 then 134 else 158
+    -- Left Sidebar
+    local sideW = if winW < 600 then 136 else 160
     local sidebar = Instance.new("Frame")
-    sidebar.Position = UDim2.fromOffset(0, 48)
-    sidebar.Size = UDim2.new(0, sideW, 1, -48)
+    sidebar.Position = UDim2.fromOffset(0, 52)
+    sidebar.Size = UDim2.new(0, sideW, 1, -52)
     sidebar.BorderSizePixel = 0
     sidebar.Parent = shell
     registerThemeHook(function(th)
@@ -580,7 +673,7 @@ function VxnqrUI.CreateWindow(opts)
     sideDiv.Position = UDim2.new(1, -1, 0, 0)
     sideDiv.Size = UDim2.new(0, 1, 1, 0)
     sideDiv.BackgroundColor3 = Color3.new(1, 1, 1)
-    sideDiv.BackgroundTransparency = 0.92
+    sideDiv.BackgroundTransparency = 0.88
     sideDiv.BorderSizePixel = 0
     sideDiv.Parent = sidebar
 
@@ -597,7 +690,7 @@ function VxnqrUI.CreateWindow(opts)
     tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
     tabLayout.Parent = tabScroll
 
-    -- Bottom-left Player Profile Card
+    -- Bottom-left Player Avatar Card
     local userCard = Instance.new("Frame")
     userCard.Position = UDim2.new(0, 8, 1, -54)
     userCard.Size = UDim2.new(1, -16, 0, 44)
@@ -650,17 +743,17 @@ function VxnqrUI.CreateWindow(opts)
 
     -- Content Workspace
     local contentHost = Instance.new("Frame")
-    contentHost.Position = UDim2.fromOffset(sideW, 48)
-    contentHost.Size = UDim2.new(1, -sideW, 1, -48)
+    contentHost.Position = UDim2.fromOffset(sideW, 52)
+    contentHost.Size = UDim2.new(1, -sideW, 1, -52)
     contentHost.BackgroundTransparency = 1
     contentHost.ClipsDescendants = true
     contentHost.Parent = shell
 
-    -- Overlay layers (Notifications & Modal Dialog)
+    -- Overlay layers
     local notifyStack = Instance.new("Frame")
     notifyStack.AnchorPoint = Vector2.new(1, 1)
     notifyStack.Position = UDim2.new(1, -18, 1, -18)
-    notifyStack.Size = UDim2.fromOffset(290, 320)
+    notifyStack.Size = UDim2.fromOffset(296, 320)
     notifyStack.BackgroundTransparency = 1
     notifyStack.ZIndex = 40
     notifyStack.Parent = gui
@@ -677,9 +770,8 @@ function VxnqrUI.CreateWindow(opts)
     modalDim.BackgroundTransparency = 0.45
     modalDim.ZIndex = 30
     modalDim.Parent = shell
-    Instance.new("UICorner", modalDim).CornerRadius = UDim.new(0, 14)
+    Instance.new("UICorner", modalDim).CornerRadius = UDim.new(0, 15)
 
-    -- Global Search Registry
     local searchableItems = {}
     searchInput:GetPropertyChangedSignal("Text"):Connect(function()
         local q = string.lower(searchInput.Text or "")
@@ -690,7 +782,6 @@ function VxnqrUI.CreateWindow(opts)
         end
     end)
 
-    -- Minimize & Reopen Pill
     local isAlive = true
     local isOpen = isRevealed
     local unloadCallbacks = {}
@@ -705,6 +796,30 @@ function VxnqrUI.CreateWindow(opts)
             if isAlive then WindowApi:SetVisible(true) end
         end,
     })
+    registerAccentHook(function(acc) pillStroke.Color = acc end)
+
+    -- Live Rainbow / Chroma Engine + Rotating Border Specular Sheen
+    local rainbowHue = 0.58
+    local rainbowConn = RunService.RenderStepped:Connect(function(dt)
+        if not isAlive then return end
+        strokeGrad.Rotation = (strokeGrad.Rotation + dt * 55) % 360
+        if isRainbow then
+            rainbowHue = (rainbowHue + dt * 0.14) % 1
+            local c1 = Color3.fromHSV(rainbowHue, 0.78, 1)
+            local c2 = Color3.fromHSV((rainbowHue + 0.14) % 1, 0.72, 1)
+            local c3 = Color3.fromHSV((rainbowHue + 0.28) % 1, 0.78, 1)
+            theme.Accent = c1
+            theme.AccentAlt = c2
+            strokeGrad.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, c1),
+                ColorSequenceKeypoint.new(0.5, c2),
+                ColorSequenceKeypoint.new(1, c3),
+            })
+            for _, fn in ipairs(accentHooks) do
+                fn(c1, c2)
+            end
+        end
+    end)
 
     local WindowApi = {}
 
@@ -714,10 +829,10 @@ function VxnqrUI.CreateWindow(opts)
         if isOpen then
             reopenPill.Visible = false
             shell.Visible = true
-            shellScale.Scale = 0.92
-            tw(shellScale, 0.24, { Scale = 1 }, Enum.EasingStyle.Back)
+            shellScale.Scale = 0.90
+            tw(shellScale, 0.26, { Scale = 1 }, Enum.EasingStyle.Back)
         else
-            local sTw = tw(shellScale, 0.16, { Scale = 0.93 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+            local sTw = tw(shellScale, 0.16, { Scale = 0.92 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
             sTw.Completed:Once(function()
                 if not isOpen then
                     shell.Visible = false
@@ -727,9 +842,7 @@ function VxnqrUI.CreateWindow(opts)
         end
     end
 
-    minBtn.MouseButton1Click:Connect(function()
-        WindowApi:SetVisible(false)
-    end)
+    minBtn.MouseButton1Click:Connect(function() WindowApi:SetVisible(false) end)
 
     closeBtn.MouseButton1Click:Connect(function()
         WindowApi:Dialog({
@@ -754,12 +867,9 @@ function VxnqrUI.CreateWindow(opts)
 
     local keyConn = UserInputService.InputBegan:Connect(function(inp, gpe)
         if gpe or not isAlive then return end
-        if inp.KeyCode == toggleKc then
-            WindowApi:SetVisible(not isOpen)
-        end
+        if inp.KeyCode == toggleKc then WindowApi:SetVisible(not isOpen) end
     end)
 
-    -- Tab management
     local tabs = {}
     local catHeaders = {}
     local tabOrder = 0
@@ -769,11 +879,17 @@ function VxnqrUI.CreateWindow(opts)
         activeTab = tabRec
         for _, t in ipairs(tabs) do
             local sel = (t == tabRec)
-            t.Page.Visible = sel
-            tw(t.Btn, 0.15, { BackgroundTransparency = sel and 0.12 or 1 })
-            tw(t.Bar, 0.15, { BackgroundTransparency = sel and 0 or 1 })
-            tw(t.IconLbl, 0.15, { ImageColor3 = sel and theme.AccentAlt or theme.Muted })
-            tw(t.TxtLbl, 0.15, { TextColor3 = sel and theme.Text or theme.Muted })
+            if sel and not t.Page.Visible then
+                t.Page.Position = UDim2.fromOffset(0, 10)
+                t.Page.Visible = true
+                tw(t.Page, 0.22, { Position = UDim2.fromOffset(0, 0) })
+            elseif not sel then
+                t.Page.Visible = false
+            end
+            tw(t.Btn, 0.16, { BackgroundTransparency = sel and 0.14 or 1 })
+            tw(t.Bar, 0.16, { BackgroundTransparency = sel and 0 or 1 })
+            tw(t.IconLbl, 0.16, { ImageColor3 = sel and theme.AccentAlt or theme.Muted })
+            tw(t.TxtLbl, 0.16, { TextColor3 = sel and theme.Text or theme.Muted })
         end
     end
 
@@ -786,7 +902,7 @@ function VxnqrUI.CreateWindow(opts)
             ch.Size = UDim2.new(1, 0, 0, 20)
             ch.BackgroundTransparency = 1
             ch.LayoutOrder = tabOrder
-            styleBodyFont(ch, true)
+            styleDisplayFont(ch, false)
             ch.Text = "  " .. string.upper(cat)
             ch.TextSize = 10
             ch.TextXAlignment = Enum.TextXAlignment.Left
@@ -805,11 +921,10 @@ function VxnqrUI.CreateWindow(opts)
         btn.LayoutOrder = tabOrder
         btn.Parent = tabScroll
         Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+        attachClickFX(btn, getLiveAccent)
         registerThemeHook(function(th)
             btn.BackgroundColor3 = th.Control
-            if activeTab and activeTab.Btn == btn then
-                btn.BackgroundTransparency = 0.12
-            end
+            if activeTab and activeTab.Btn == btn then btn.BackgroundTransparency = 0.14 end
         end)
 
         local bar = Instance.new("Frame")
@@ -819,7 +934,7 @@ function VxnqrUI.CreateWindow(opts)
         bar.BorderSizePixel = 0
         bar.Parent = btn
         Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
-        registerThemeHook(function(th) bar.BackgroundColor3 = th.Accent end)
+        registerAccentHook(function(acc) bar.BackgroundColor3 = acc end)
 
         local iconLbl = Instance.new("ImageLabel")
         iconLbl.Position = UDim2.new(0, 12, 0.5, -8)
@@ -839,7 +954,6 @@ function VxnqrUI.CreateWindow(opts)
         txtLbl.TextTruncate = Enum.TextTruncate.AtEnd
         txtLbl.Parent = btn
 
-        -- Page scrolling frame
         local page = Instance.new("ScrollingFrame")
         page.Visible = false
         page.Size = UDim2.fromScale(1, 1)
@@ -849,7 +963,7 @@ function VxnqrUI.CreateWindow(opts)
         page.AutomaticCanvasSize = Enum.AutomaticSize.Y
         page.CanvasSize = UDim2.new()
         page.Parent = contentHost
-        registerThemeHook(function(th) page.ScrollBarImageColor3 = th.Accent end)
+        registerAccentHook(function(acc) page.ScrollBarImageColor3 = acc end)
 
         local pad = Instance.new("UIPadding")
         pad.PaddingLeft = UDim.new(0, 14)
@@ -870,6 +984,9 @@ function VxnqrUI.CreateWindow(opts)
             local sel = (activeTab == tabRec)
             iconLbl.ImageColor3 = sel and th.AccentAlt or th.Muted
             txtLbl.TextColor3 = sel and th.Text or th.Muted
+        end)
+        registerAccentHook(function(_, alt)
+            if activeTab == tabRec then iconLbl.ImageColor3 = alt end
         end)
 
         btn.MouseButton1Click:Connect(function() selectTabObj(tabRec) end)
@@ -902,7 +1019,7 @@ function VxnqrUI.CreateWindow(opts)
                 Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
                 local st = Instance.new("UIStroke")
                 st.Color = Color3.new(1, 1, 1)
-                st.Transparency = 0.92
+                st.Transparency = 0.88
                 st.Parent = card
                 registerThemeHook(function(th)
                     card.BackgroundColor3 = th.Card
@@ -945,8 +1062,7 @@ function VxnqrUI.CreateWindow(opts)
                 sLbl.Parent = card
                 registerThemeHook(function(th) sLbl.TextColor3 = th.Muted end)
 
-                local key = tostring(item.Key or item.Label or i)
-                cardsByKey[key] = { ValueLbl = vLbl, SubLbl = sLbl }
+                cardsByKey[tostring(item.Key or item.Label or i)] = { ValueLbl = vLbl, SubLbl = sLbl }
             end
 
             local statsApi = {}
@@ -981,7 +1097,7 @@ function VxnqrUI.CreateWindow(opts)
 
             local cStroke = Instance.new("UIStroke")
             cStroke.Color = Color3.new(1, 1, 1)
-            cStroke.Transparency = 0.91
+            cStroke.Transparency = 0.88
             cStroke.Parent = card
             registerThemeHook(function(th)
                 card.BackgroundColor3 = th.Card
@@ -1004,7 +1120,7 @@ function VxnqrUI.CreateWindow(opts)
             sTitle.Size = UDim2.new(1, 0, 0, 20)
             sTitle.BackgroundTransparency = 1
             sTitle.LayoutOrder = 0
-            styleDisplayFont(sTitle, true)
+            styleDisplayFont(sTitle, false)
             sTitle.Text = tostring(sOpts.Title or "Section")
             sTitle.TextSize = 13
             sTitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -1085,6 +1201,7 @@ function VxnqrUI.CreateWindow(opts)
                 row.BackgroundTransparency = 1
                 row.LayoutOrder = itemOrder
                 row.Parent = card
+                attachClickFX(row, getLiveAccent)
 
                 local lbl = Instance.new("TextLabel")
                 lbl.Size = UDim2.new(1, -48, 1, 0)
@@ -1117,14 +1234,15 @@ function VxnqrUI.CreateWindow(opts)
                     local targetBg = if val then theme.Accent else theme.Control
                     local targetPos = if val then UDim2.new(0, 21, 0.5, 0) else UDim2.new(0, 3, 0.5, 0)
                     if anim then
-                        tw(pillBg, 0.16, { BackgroundColor3 = targetBg })
-                        tw(knob, 0.16, { Position = targetPos })
+                        tw(pillBg, 0.18, { BackgroundColor3 = targetBg })
+                        tw(knob, 0.22, { Position = targetPos }, Enum.EasingStyle.Back)
                     else
                         pillBg.BackgroundColor3 = targetBg
                         knob.Position = targetPos
                     end
                 end
                 registerThemeHook(function() paintToggle(false) end)
+                registerAccentHook(function(acc) if val then pillBg.BackgroundColor3 = acc end end)
 
                 row.MouseButton1Click:Connect(function()
                     val = not val
@@ -1158,12 +1276,14 @@ function VxnqrUI.CreateWindow(opts)
                 btn.TextSize = 12
                 btn.Parent = card
                 Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+                attachClickFX(btn, getLiveAccent)
                 local isPrimary = (bOpts.Variant == "Primary")
                 registerThemeHook(function(th)
                     btn.BackgroundColor3 = isPrimary and th.Accent or th.Control
                     btn.BackgroundTransparency = isPrimary and 0.12 or getGlassAlpha("Control")
                     btn.TextColor3 = th.Text
                 end)
+                registerAccentHook(function(acc) if isPrimary then btn.BackgroundColor3 = acc end end)
                 btn.MouseEnter:Connect(function() tw(btn, 0.12, { BackgroundTransparency = 0.02 }) end)
                 btn.MouseLeave:Connect(function() tw(btn, 0.12, { BackgroundTransparency = isPrimary and 0.12 or getGlassAlpha("Control") }) end)
                 btn.MouseButton1Click:Connect(function()
@@ -1217,6 +1337,7 @@ function VxnqrUI.CreateWindow(opts)
                     valPill.BackgroundTransparency = 0.25
                     valPill.TextColor3 = th.AccentAlt
                 end)
+                registerAccentHook(function(_, alt) valPill.TextColor3 = alt end)
 
                 local track = Instance.new("TextButton")
                 track.AutoButtonColor = false
@@ -1234,6 +1355,7 @@ function VxnqrUI.CreateWindow(opts)
                 fill.Parent = track
                 Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
                 registerThemeHook(function(th) fill.BackgroundColor3 = th.Accent end)
+                registerAccentHook(function(acc) fill.BackgroundColor3 = acc end)
 
                 local knob = Instance.new("Frame")
                 knob.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1261,6 +1383,7 @@ function VxnqrUI.CreateWindow(opts)
                 track.InputBegan:Connect(function(inp)
                     if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                         dragging = true
+                        tw(knob, 0.12, { Size = UDim2.fromOffset(15, 15) })
                         updateFromInput(inp.Position.X)
                     end
                 end)
@@ -1272,6 +1395,7 @@ function VxnqrUI.CreateWindow(opts)
                 UserInputService.InputEnded:Connect(function(inp)
                     if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                         dragging = false
+                        tw(knob, 0.14, { Size = UDim2.fromOffset(12, 12) })
                     end
                 end)
 
@@ -1372,10 +1496,12 @@ function VxnqrUI.CreateWindow(opts)
                 kBtn.TextSize = 11
                 kBtn.Parent = row
                 Instance.new("UICorner", kBtn).CornerRadius = UDim.new(0, 6)
+                attachClickFX(kBtn, getLiveAccent)
                 registerThemeHook(function(th)
                     kBtn.BackgroundColor3 = th.Control
                     kBtn.TextColor3 = th.AccentAlt
                 end)
+                registerAccentHook(function(_, alt) kBtn.TextColor3 = alt end)
 
                 kBtn.MouseButton1Click:Connect(function()
                     listening = true
@@ -1466,6 +1592,7 @@ function VxnqrUI.CreateWindow(opts)
                     sb.TextSize = 11
                     sb.Parent = bar
                     Instance.new("UICorner", sb).CornerRadius = UDim.new(0, 6)
+                    attachClickFX(sb, getLiveAccent)
                     segBtns[vStr] = sb
                     sb.MouseButton1Click:Connect(function()
                         cur = vStr
@@ -1474,6 +1601,10 @@ function VxnqrUI.CreateWindow(opts)
                     end)
                 end
                 registerThemeHook(function() refreshSeg() end)
+                registerAccentHook(function(acc)
+                    local activeBtn = segBtns[cur]
+                    if activeBtn then activeBtn.BackgroundColor3 = acc end
+                end)
 
                 trackSearch(wrap, sgOpts.Title)
                 local segApi = {}
@@ -1518,6 +1649,7 @@ function VxnqrUI.CreateWindow(opts)
                 headerBtn.LayoutOrder = 1
                 headerBtn.Parent = wrap
                 Instance.new("UICorner", headerBtn).CornerRadius = UDim.new(0, 8)
+                attachClickFX(headerBtn, getLiveAccent)
                 registerThemeHook(function(th)
                     headerBtn.BackgroundColor3 = th.Control
                     headerBtn.BackgroundTransparency = getGlassAlpha("Control")
@@ -1546,6 +1678,7 @@ function VxnqrUI.CreateWindow(opts)
                 valLbl.TextTruncate = Enum.TextTruncate.AtEnd
                 valLbl.Parent = headerBtn
                 registerThemeHook(function(th) valLbl.TextColor3 = th.AccentAlt end)
+                registerAccentHook(function(_, alt) valLbl.TextColor3 = alt end)
 
                 local arrowLbl = Instance.new("TextLabel")
                 arrowLbl.AnchorPoint = Vector2.new(1, 0.5)
@@ -1559,7 +1692,7 @@ function VxnqrUI.CreateWindow(opts)
 
                 local listFrame = Instance.new("Frame")
                 listFrame.Visible = false
-                listFrame.Size = UDim2.new(1, 0, 0, 148)
+                listFrame.Size = UDim2.new(1, 0, 0, 0)
                 listFrame.BorderSizePixel = 0
                 listFrame.LayoutOrder = 2
                 listFrame.ClipsDescendants = true
@@ -1567,7 +1700,7 @@ function VxnqrUI.CreateWindow(opts)
                 Instance.new("UICorner", listFrame).CornerRadius = UDim.new(0, 8)
                 registerThemeHook(function(th)
                     listFrame.BackgroundColor3 = th.Sidebar
-                    listFrame.BackgroundTransparency = 0.06
+                    listFrame.BackgroundTransparency = 0.08
                 end)
 
                 local filterBox = Instance.new("TextBox")
@@ -1610,6 +1743,21 @@ function VxnqrUI.CreateWindow(opts)
                 end
 
                 local optBtns = {}
+                local isDropped = false
+                local function toggleList(open)
+                    isDropped = open
+                    tw(arrowLbl, 0.18, { Rotation = open and 180 or 0 })
+                    if open then
+                        listFrame.Visible = true
+                        tw(listFrame, 0.2, { Size = UDim2.new(1, 0, 0, 148) })
+                    else
+                        local cTw = tw(listFrame, 0.16, { Size = UDim2.new(1, 0, 0, 0) })
+                        cTw.Completed:Once(function()
+                            if not isDropped then listFrame.Visible = false end
+                        end)
+                    end
+                end
+
                 local function rebuildOptions()
                     for _, b in pairs(optBtns) do b:Destroy() end
                     optBtns = {}
@@ -1624,6 +1772,7 @@ function VxnqrUI.CreateWindow(opts)
                         ob.TextXAlignment = Enum.TextXAlignment.Left
                         ob.Parent = optScroll
                         Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 5)
+                        attachClickFX(ob, getLiveAccent)
                         optBtns[v] = ob
                         local function paintOpt()
                             local on = if multi then selectedSet[v] == true else (singleVal == v)
@@ -1649,8 +1798,7 @@ function VxnqrUI.CreateWindow(opts)
                                     btnRef.BackgroundTransparency = on and 0.25 or 0.55
                                     btnRef.TextColor3 = on and Color3.new(1, 1, 1) or theme.Muted
                                 end
-                                listFrame.Visible = false
-                                arrowLbl.Text = "▾"
+                                toggleList(false)
                                 if dOpts.Callback then task.spawn(pcall, dOpts.Callback, singleVal) end
                             end
                         end)
@@ -1667,8 +1815,7 @@ function VxnqrUI.CreateWindow(opts)
                 end)
 
                 headerBtn.MouseButton1Click:Connect(function()
-                    listFrame.Visible = not listFrame.Visible
-                    arrowLbl.Text = if listFrame.Visible then "▴" else "▾"
+                    toggleList(not isDropped)
                 end)
 
                 trackSearch(wrap, dOpts.Title)
@@ -1765,14 +1912,14 @@ function VxnqrUI.CreateWindow(opts)
         local card = Instance.new("Frame")
         card.Size = UDim2.new(1, 0, 0, 56)
         card.BackgroundColor3 = theme.Card
-        card.BackgroundTransparency = 0.08
+        card.BackgroundTransparency = 0.14
         card.BorderSizePixel = 0
         card.ZIndex = 41
         card.Parent = notifyStack
         Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
         local st = Instance.new("UIStroke")
         st.Color = theme.Accent
-        st.Transparency = 0.45
+        st.Transparency = 0.40
         st.Parent = card
 
         local bar = Instance.new("Frame")
@@ -1787,7 +1934,7 @@ function VxnqrUI.CreateWindow(opts)
         nt.Position = UDim2.fromOffset(12, 8)
         nt.Size = UDim2.new(1, -20, 0, 18)
         nt.BackgroundTransparency = 1
-        styleDisplayFont(nt, true)
+        styleDisplayFont(nt, false)
         nt.Text = tostring(nOpts.Title or "VXNQR HUB")
         nt.TextColor3 = theme.Text
         nt.TextSize = 12
@@ -1826,14 +1973,14 @@ function VxnqrUI.CreateWindow(opts)
         box.Position = UDim2.fromScale(0.5, 0.5)
         box.Size = UDim2.fromOffset(310, 146)
         box.BackgroundColor3 = theme.Card
-        box.BackgroundTransparency = 0.04
+        box.BackgroundTransparency = 0.08
         box.BorderSizePixel = 0
         box.ZIndex = 31
         box.Parent = modalDim
         Instance.new("UICorner", box).CornerRadius = UDim.new(0, 12)
         local bst = Instance.new("UIStroke")
         bst.Color = dOpts.Danger and Color3.fromRGB(248, 113, 113) or theme.Accent
-        bst.Transparency = 0.35
+        bst.Transparency = 0.30
         bst.Parent = box
 
         local dt = Instance.new("TextLabel")
@@ -1871,6 +2018,7 @@ function VxnqrUI.CreateWindow(opts)
         cBtn.TextSize = 12
         cBtn.Parent = box
         Instance.new("UICorner", cBtn).CornerRadius = UDim.new(0, 7)
+        attachClickFX(cBtn, getLiveAccent)
 
         local okBtn = Instance.new("TextButton")
         okBtn.AutoButtonColor = false
@@ -1883,6 +2031,7 @@ function VxnqrUI.CreateWindow(opts)
         okBtn.TextSize = 12
         okBtn.Parent = box
         Instance.new("UICorner", okBtn).CornerRadius = UDim.new(0, 7)
+        attachClickFX(okBtn, getLiveAccent)
 
         cBtn.MouseButton1Click:Connect(function()
             modalDim.Visible = false
@@ -1895,12 +2044,21 @@ function VxnqrUI.CreateWindow(opts)
     end
 
     function WindowApi:SetTheme(themeName)
-        local key = tostring(themeName or "Obsidian")
-        if THEMES[key] then
+        local key = tostring(themeName or "Rainbow")
+        local src = THEMES[key]
+        if src then
             currentThemeName = key
-            theme = THEMES[key]
+            isRainbow = (src.IsRainbow == true)
+            theme = table.clone(src)
+            if not isRainbow then
+                strokeGrad.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, theme.Accent),
+                    ColorSequenceKeypoint.new(0.5, theme.AccentAlt),
+                    ColorSequenceKeypoint.new(1, theme.Stroke),
+                })
+            end
             for _, fn in ipairs(themeHooks) do fn(theme, isTransparent, opacityPct) end
-            pillStroke.Color = theme.Accent
+            for _, fn in ipairs(accentHooks) do fn(theme.Accent, theme.AccentAlt) end
         end
     end
 
@@ -1910,7 +2068,7 @@ function VxnqrUI.CreateWindow(opts)
     end
 
     function WindowApi:SetOpacity(pct)
-        opacityPct = math.clamp(tonumber(pct) or 84, 45, 100)
+        opacityPct = math.clamp(tonumber(pct) or 68, 40, 100)
         for _, fn in ipairs(themeHooks) do fn(theme, isTransparent, opacityPct) end
     end
 
@@ -1925,9 +2083,7 @@ function VxnqrUI.CreateWindow(opts)
 
     function WindowApi:Reveal()
         isRevealed = true
-        if #tabs > 0 and not activeTab then
-            selectTabObj(tabs[1])
-        end
+        if #tabs > 0 and not activeTab then selectTabObj(tabs[1]) end
         shell.AnchorPoint = Vector2.new(0.5, 0.5)
         shell.Position = UDim2.new(0.5, 0, 0.5, 18)
         shellScale.Scale = 0.90
@@ -1945,6 +2101,7 @@ function VxnqrUI.CreateWindow(opts)
     function WindowApi:Destroy()
         if not isAlive then return end
         isAlive = false
+        if rainbowConn then pcall(function() rainbowConn:Disconnect() end) end
         if keyConn then pcall(function() keyConn:Disconnect() end) end
         for _, fn in ipairs(unloadCallbacks) do task.spawn(pcall, fn) end
         pcall(function() gui:Destroy() end)
