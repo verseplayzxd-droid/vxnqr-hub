@@ -798,7 +798,6 @@ local Window = UILib.CreateWindow({
     Opacity = Config.UiOpacity,
     Transparent = true,
     DeferShow = (type(LoaderCtx) == "table" and LoaderCtx.DeferShow == true),
-    ToggleKey = Enum.KeyCode.RightControl,
     Icons = IconsMod,
     RepoBase = REPO_BASE,
     CustomPfp = "assets/vxnqr_pfp.png",

@@ -874,6 +874,7 @@ function VxnqrUI.CreateWindow(opts)
         if not isAlive then return end
         isOpen = visible == true
         if isOpen then
+            isRevealed = true
             reopenPill.Visible = false
             shell.Visible = true
             shellScale.Scale = 0.90
@@ -883,7 +884,7 @@ function VxnqrUI.CreateWindow(opts)
             sTw.Completed:Once(function()
                 if not isOpen then
                     shell.Visible = false
-                    if isRevealed then reopenPill.Visible = true end
+                    reopenPill.Visible = true
                 end
             end)
         end
@@ -912,10 +913,7 @@ function VxnqrUI.CreateWindow(opts)
         WindowApi:Notify({ Title = "Theme", Content = "Switched to " .. nextName, Duration = 2 })
     end)
 
-    local keyConn = UserInputService.InputBegan:Connect(function(inp, gpe)
-        if gpe or not isAlive then return end
-        if inp.KeyCode == toggleKc then WindowApi:SetVisible(not isOpen) end
-    end)
+    -- Ctrl/keyboard hide disabled so mobile & PC both use the Minimize button & floating pill cleanly
 
     local tabs = {}
     local catHeaders = {}
@@ -2152,7 +2150,6 @@ function VxnqrUI.CreateWindow(opts)
         if not isAlive then return end
         isAlive = false
         if rainbowConn then pcall(function() rainbowConn:Disconnect() end) end
-        if keyConn then pcall(function() keyConn:Disconnect() end) end
         for _, fn in ipairs(unloadCallbacks) do task.spawn(pcall, fn) end
         pcall(function() gui:Destroy() end)
     end

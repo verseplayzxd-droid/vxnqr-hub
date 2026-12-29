@@ -305,14 +305,18 @@ local function boot()
                 OnReady = finishBootAndReveal,
             }
 
-            local okRun, runErr = pcall(launchFn, LoaderCtx)
+            local okRun, runRes = pcall(launchFn, LoaderCtx)
             if not okRun then
-                showLoaderError("Launch error in " .. route.File .. ": " .. tostring(runErr), runPipeline)
+                showLoaderError("Launch error in " .. route.File .. ": " .. tostring(runRes), runPipeline)
                 return
             end
 
             if not revealed then
-                finishBootAndReveal(nil)
+                finishBootAndReveal(function()
+                    if type(runRes) == "table" and type(runRes.Reveal) == "function" then
+                        runRes:Reveal()
+                    end
+                end)
             end
         end)
 
