@@ -1090,6 +1090,153 @@ task.spawn(function()
                 if Config.AutoEquip then H.EquipCat(Config.WeaponCategory) end
                 if Config.FastAttack then H.FastAttack() end
             end
+
+        elseif Config.AutoFarmBones then
+            local boneMobs = { "Reborn Skeleton", "Living Zombie", "Demonic Soul", "Posessed Mummy" }
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local target = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if table.find(boneMobs, m.Name) and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        target = m break
+                    end
+                end
+            end
+            if target then
+                State.StatusText = "Bones: " .. target.Name
+                engageMob(target, target.Name)
+            else
+                State.StatusText = "Moving to Haunted Castle"
+                H.TweenTo(CFrame.new(-9515, 164, 5786))
+            end
+
+        elseif Config.AutoFarmCakePrince then
+            local cakeMobs = { "Cake Prince", "Dough King", "Cookie Crafter", "Cake Guard", "Baking Staff", "Head Baker" }
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local target = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if table.find(cakeMobs, m.Name) and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        target = m break
+                    end
+                end
+            end
+            if target then
+                State.StatusText = "Cake: " .. target.Name
+                engageMob(target, target.Name)
+            else
+                State.StatusText = "Moving to Cake Land"
+                H.TweenTo(CFrame.new(-2021, 37, -12028))
+            end
+
+        elseif Config.AutoFarmEctoplasm then
+            local ectoMobs = { "Ship Deckhand", "Ship Engineer", "Ship Steward", "Ship Officer" }
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local target = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if table.find(ectoMobs, m.Name) and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        target = m break
+                    end
+                end
+            end
+            if target then
+                State.StatusText = "Ectoplasm: " .. target.Name
+                engageMob(target, target.Name)
+            else
+                State.StatusText = "Moving to Cursed Ship"
+                H.TweenTo(CFrame.new(923, 126, 32852))
+            end
+
+        elseif Config.AutoFarmFactory then
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local core = enemies and enemies:FindFirstChild("Core")
+            if core and core:FindFirstChild("HumanoidRootPart") then
+                State.StatusText = "Factory Core"
+                engageMob(core, "Core")
+            else
+                State.StatusText = "Waiting Factory Core"
+            end
+
+        elseif Config.AutoFarmElite then
+            local elites = { "Deandre", "Diablo", "Urban" }
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local target = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if table.find(elites, m.Name) and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        target = m break
+                    end
+                end
+            end
+            if target then
+                State.StatusText = "Elite: " .. target.Name
+                engageMob(target, target.Name)
+            else
+                H.CommF("EliteHunter")
+                State.StatusText = "Checking Elite Hunter"
+            end
+
+        elseif Config.AutoSeaBeasts or Config.AutoTerrorShark or Config.AutoShipRaid then
+            local sbFolder = Workspace:FindFirstChild("SeaBeasts")
+            local sb = sbFolder and sbFolder:FindFirstChildWhichIsA("Model")
+            if Config.AutoSeaBeasts and sb and sb:FindFirstChild("HumanoidRootPart") then
+                State.StatusText = "Sea Beast"
+                H.TweenTo(CFrame.new(sb.HumanoidRootPart.Position + Vector3.new(0, 48, 0)))
+                H.EquipCat(Config.WeaponCategory)
+                H.UseMasterySkills()
+                if Config.FastAttack then H.FastAttack() end
+            else
+                local enemies = Workspace:FindFirstChild("Enemies")
+                local seaMobs = { "Terrorshark", "Shark", "Piranha", "Fish Crew Member" }
+                local target = nil
+                if enemies then
+                    for _, m in ipairs(enemies:GetChildren()) do
+                        local mHum = m:FindFirstChildOfClass("Humanoid")
+                        if table.find(seaMobs, m.Name) and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                            target = m break
+                        end
+                    end
+                end
+                if target then
+                    State.StatusText = "Sea Event: " .. target.Name
+                    engageMob(target, target.Name)
+                end
+            end
+
+        elseif Config.AutoKitsuneEmber then
+            local ember = Workspace:FindFirstChild("AzureEmber") or Workspace:FindFirstChild("Ember")
+            if ember then
+                local part = ember:IsA("BasePart") and ember or ember:FindFirstChildWhichIsA("BasePart")
+                if part then
+                    State.StatusText = "Collecting Azure Ember"
+                    H.TweenTo(part.CFrame)
+                end
+            end
+
+        elseif Config.AutoFarmObservation then
+            H.CommE("Ken", true)
+            local _, hrp = H.GetChar()
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local nearest, bestD = nil, 1500
+            if hrp and enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if mHrp and mHum and mHum.Health > 0 then
+                        local d = (mHrp.Position - hrp.Position).Magnitude
+                        if d < bestD then bestD = d nearest = mHrp end
+                    end
+                end
+            end
+            if nearest then
+                State.StatusText = "Farming Observation"
+                H.TweenTo(CFrame.new(nearest.Position + Vector3.new(0, 6, 4)))
+            end
         else
             State.StatusText = "Idle"
         end
@@ -1123,7 +1270,29 @@ task.spawn(function()
             if Config.AutoStatFruit then H.CommF("AddPoint", "Demon Fruit", amt) end
         end
 
+        if Config.AutoKen then H.CommE("Ken", true) end
         if Config.AutoRaceV3 then H.CommE("ActivateAbility") end
+        if Config.AutoRaceV4 then H.SendSkillKey(Enum.KeyCode.Y) end
+        if Config.AutoLawRaid then
+            H.CommF("BlackbeardReward", "Microchip", "2")
+        end
+        if Config.AutoBartiloQuest then H.CommF("BartiloQuestProgress") end
+        if Config.AutoSecondSea then H.CommF("DressrosaQuestProgress") end
+        if Config.AutoThirdSea then H.CommF("ZQuestProgress", "Check") end
+        if Config.AutoCDKQuest then H.CommF("CDKQuest", "SpawnBoss") end
+        if Config.AutoSoulGuitar then H.CommF("GuitarPuzzleProgress", "Check") end
+        if Config.BoatSpeedBoost then
+            local boats = Workspace:FindFirstChild("Boats")
+            if boats then
+                for _, b in ipairs(boats:GetChildren()) do
+                    local own = b:FindFirstChild("Owner")
+                    local seat = b:FindFirstChildOfClass("VehicleSeat")
+                    if own and tostring(own.Value) == LocalPlayer.Name and seat then
+                        seat.MaxSpeed = Config.BoatSpeedVal
+                    end
+                end
+            end
+        end
         if Config.AutoRandomFruit then H.CommF("Cousin", "Buy") end
         if Config.AutoBuyFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, false) end
         if Config.AutoBuyMirageFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, true) end
@@ -1267,6 +1436,18 @@ task.spawn(function()
                         if part then
                             makeTag(part, isl.Name .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", isSpec and Color3.fromRGB(192, 132, 252) or Color3.fromRGB(74, 222, 128))
                         end
+                    end
+                end
+            end
+        end
+
+        if Config.FlowerESP then
+            for _, fn in ipairs({ "Flower1", "Flower2", "Flower3" }) do
+                local fl = Workspace:FindFirstChild(fn)
+                if fl then
+                    local part = fl:IsA("BasePart") and fl or fl:FindFirstChildWhichIsA("BasePart")
+                    if part then
+                        makeTag(part, fn .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", Color3.fromRGB(244, 114, 182))
                     end
                 end
             end
