@@ -1,10 +1,10 @@
 --[[
-    VXNQR UI v2.5 - Pure-Luau Smoked Frosted Glass UI Library
+    VXNQR UI v2.6 - Pure-Luau Smoked Frosted Glass UI Library
     Zero external UI dependencies, gethui()-native, zero Lighting/Camera anti-cheat triggers.
-    Features: True smoked translucent glass, Anime PFP header logo, Montserrat/GothamSSm/RobotoMono
-    typography, live Rainbow/Chroma animated accents + rotating border sheen, tactile click ripple +
-    bounce on every interaction, animated dropdowns & tab transitions, 4-card KPI strip,
-    true 2-column layout, global search bar, 9 themes, notifications, dialogs, & PFP reopen pill.
+    Features: True smoked translucent glass, Anime PFP header logo, BuilderSans/RobotoMono
+    Apple-clean typography, live Rainbow/Chroma animated accents + rotating border sheen, tactile click
+    ripple + bounce on every interaction, animated dropdowns & tab transitions, 4-card KPI strip,
+    true 2-column layout, global search bar, 10 themes, notifications, dialogs, & safe PFP reopen pill.
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -186,8 +186,8 @@ local function applyFont(obj, familyUrl, weight, fallbackEnum)
     end
 end
 
-local FONT_DISPLAY = "rbxasset://fonts/families/Montserrat.json"
-local FONT_BODY = "rbxasset://fonts/families/GothamSSm.json"
+local FONT_DISPLAY = "rbxasset://fonts/families/BuilderSans.json"
+local FONT_BODY = "rbxasset://fonts/families/BuilderSans.json"
 local FONT_MONO = "rbxasset://fonts/families/RobotoMono.json"
 
 local function styleDisplayFont(obj, extraBold)
@@ -310,24 +310,45 @@ end
 
 local function makeDraggable(handle, target)
     local dragging = false
+    local dragInput = nil
     local dragStart, startPos
     handle.InputBegan:Connect(function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
             dragging = true
+            dragInput = inp
             dragStart = inp.Position
             startPos = target.Position
         end
     end)
     UserInputService.InputChanged:Connect(function(inp)
         if not dragging then return end
-        if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+        if inp.UserInputType == Enum.UserInputType.MouseMovement then
+            if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+                dragging = false
+                dragInput = nil
+                return
+            end
+            local d = inp.Position - dragStart
+            target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        elseif inp.UserInputType == Enum.UserInputType.Touch and inp == dragInput then
             local d = inp.Position - dragStart
             target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
         end
     end)
     UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+        if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = false
+            dragInput = nil
+        end
+    end)
+    UserInputService.WindowFocusReleased:Connect(function()
+        dragging = false
+        dragInput = nil
+    end)
+    target:GetPropertyChangedSignal("Visible"):Connect(function()
+        if not target.Visible then
+            dragging = false
+            dragInput = nil
         end
     end)
 end
@@ -399,16 +420,29 @@ local function createFloatingPill(opts)
     Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 
     local dragging, dragged = false, false
+    local dragInput = nil
     local dragStart, startPos
     pill.InputBegan:Connect(function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
             dragging, dragged = true, false
+            dragInput = inp
             dragStart, startPos = inp.Position, pill.Position
         end
     end)
     UserInputService.InputChanged:Connect(function(inp)
         if not dragging then return end
-        if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+        if inp.UserInputType == Enum.UserInputType.MouseMovement then
+            if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+                dragging = false
+                dragInput = nil
+                return
+            end
+            local d = inp.Position - dragStart
+            if d.Magnitude > 5 then
+                dragged = true
+                pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        elseif inp.UserInputType == Enum.UserInputType.Touch and inp == dragInput then
             local d = inp.Position - dragStart
             if d.Magnitude > 5 then
                 dragged = true
@@ -417,11 +451,24 @@ local function createFloatingPill(opts)
         end
     end)
     UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            if dragging and not dragged and opts.OnRestore then
+        if not dragging then return end
+        if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+            local shouldRestore = not dragged
+            dragging = false
+            dragInput = nil
+            if shouldRestore and opts.OnRestore then
                 opts.OnRestore()
             end
+        end
+    end)
+    UserInputService.WindowFocusReleased:Connect(function()
+        dragging = false
+        dragInput = nil
+    end)
+    pill:GetPropertyChangedSignal("Visible"):Connect(function()
+        if not pill.Visible then
             dragging = false
+            dragInput = nil
         end
     end)
 
