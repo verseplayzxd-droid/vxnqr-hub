@@ -647,9 +647,10 @@ function VxnqrUI.CreateWindow(opts)
     local expPill = Instance.new("TextLabel")
     expPill.Visible = subTxt ~= ""
     expPill.AnchorPoint = Vector2.new(0, 0.5)
-    expPill.Position = UDim2.new(0, 162, 0.5, 0)
+    expPill.Position = UDim2.new(0, 160, 0.5, 0)
     expPill.Size = UDim2.fromOffset(0, 22)
     expPill.AutomaticSize = Enum.AutomaticSize.X
+    expPill.TextTruncate = Enum.TextTruncate.AtEnd
     expPill.BackgroundColor3 = Color3.fromRGB(20, 83, 45)
     expPill.BackgroundTransparency = 0.22
     styleBodyFont(expPill, true)
@@ -658,6 +659,9 @@ function VxnqrUI.CreateWindow(opts)
     expPill.TextSize = 11
     expPill.Parent = header
     Instance.new("UICorner", expPill).CornerRadius = UDim.new(1, 0)
+    local expMax = Instance.new("UISizeConstraint")
+    expMax.MaxSize = Vector2.new(math.max(100, winW - 430), 22)
+    expMax.Parent = expPill
     local epPad = Instance.new("UIPadding")
     epPad.PaddingLeft = UDim.new(0, 10)
     epPad.PaddingRight = UDim.new(0, 10)
@@ -667,7 +671,7 @@ function VxnqrUI.CreateWindow(opts)
     local searchBox = Instance.new("Frame")
     searchBox.AnchorPoint = Vector2.new(1, 0.5)
     searchBox.Position = UDim2.new(1, -108, 0.5, 0)
-    searchBox.Size = UDim2.fromOffset(math.clamp(winW - 470, 118, 200), 28)
+    searchBox.Size = UDim2.fromOffset(math.clamp(winW - 450, 104, 185), 28)
     searchBox.BorderSizePixel = 0
     searchBox.Parent = header
     Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 8)
@@ -744,15 +748,16 @@ function VxnqrUI.CreateWindow(opts)
     sideDiv.Parent = sidebar
 
     local tabScroll = Instance.new("ScrollingFrame")
-    tabScroll.Position = UDim2.fromOffset(8, 10)
-    tabScroll.Size = UDim2.new(1, -16, 1, -70)
+    tabScroll.Position = UDim2.fromOffset(8, 8)
+    tabScroll.Size = UDim2.new(1, -16, 1, -64)
     tabScroll.BackgroundTransparency = 1
-    tabScroll.ScrollBarThickness = 0
+    tabScroll.ScrollBarThickness = 2
     tabScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
     tabScroll.CanvasSize = UDim2.new()
     tabScroll.Parent = sidebar
+    registerAccentHook(function(acc) tabScroll.ScrollBarImageColor3 = acc end)
     local tabLayout = Instance.new("UIListLayout")
-    tabLayout.Padding = UDim.new(0, 4)
+    tabLayout.Padding = UDim.new(0, 2)
     tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
     tabLayout.Parent = tabScroll
 
@@ -831,6 +836,7 @@ function VxnqrUI.CreateWindow(opts)
 
     local modalDim = Instance.new("Frame")
     modalDim.Visible = false
+    modalDim.Active = true
     modalDim.Size = UDim2.fromScale(1, 1)
     modalDim.BackgroundColor3 = Color3.new(0, 0, 0)
     modalDim.BackgroundTransparency = 0.45
@@ -839,12 +845,45 @@ function VxnqrUI.CreateWindow(opts)
     Instance.new("UICorner", modalDim).CornerRadius = UDim.new(0, 15)
 
     local searchableItems = {}
+    local tabs = {}
+    local catHeaders = {}
+    local tabOrder = 0
+    local activeTab = nil
+
+    local function selectTabObj(tabRec)
+        activeTab = tabRec
+        for _, t in ipairs(tabs) do
+            local sel = (t == tabRec)
+            if sel and not t.Page.Visible then
+                t.Page.Position = UDim2.fromOffset(0, 10)
+                t.Page.Visible = true
+                tw(t.Page, 0.22, { Position = UDim2.fromOffset(0, 0) })
+            elseif not sel then
+                t.Page.Visible = false
+            end
+            tw(t.Btn, 0.16, { BackgroundTransparency = sel and 0.14 or 1 })
+            tw(t.Bar, 0.16, { BackgroundTransparency = sel and 0 or 1 })
+            tw(t.IconLbl, 0.16, { ImageColor3 = sel and theme.AccentAlt or theme.Muted })
+            tw(t.TxtLbl, 0.16, { TextColor3 = sel and theme.Text or theme.Muted })
+        end
+    end
+
     searchInput:GetPropertyChangedSignal("Text"):Connect(function()
         local q = string.lower(searchInput.Text or "")
+        local firstMatchTab = nil
+        local activeHasMatch = false
         for _, item in ipairs(searchableItems) do
             if item.Row and item.Row.Parent then
-                item.Row.Visible = (q == "" or string.find(item.Key, q, 1, true) ~= nil)
+                local hit = (q == "" or string.find(item.Key, q, 1, true) ~= nil)
+                item.Row.Visible = hit
+                if hit and q ~= "" and item.Tab then
+                    if not firstMatchTab then firstMatchTab = item.Tab end
+                    if item.Tab == activeTab then activeHasMatch = true end
+                end
             end
+        end
+        if q ~= "" and not activeHasMatch and firstMatchTab then
+            selectTabObj(firstMatchTab)
         end
     end)
 
@@ -933,41 +972,18 @@ function VxnqrUI.CreateWindow(opts)
 
     -- Ctrl/keyboard hide disabled so mobile & PC both use the Minimize button & floating pill cleanly
 
-    local tabs = {}
-    local catHeaders = {}
-    local tabOrder = 0
-    local activeTab = nil
-
-    local function selectTabObj(tabRec)
-        activeTab = tabRec
-        for _, t in ipairs(tabs) do
-            local sel = (t == tabRec)
-            if sel and not t.Page.Visible then
-                t.Page.Position = UDim2.fromOffset(0, 10)
-                t.Page.Visible = true
-                tw(t.Page, 0.22, { Position = UDim2.fromOffset(0, 0) })
-            elseif not sel then
-                t.Page.Visible = false
-            end
-            tw(t.Btn, 0.16, { BackgroundTransparency = sel and 0.14 or 1 })
-            tw(t.Bar, 0.16, { BackgroundTransparency = sel and 0 or 1 })
-            tw(t.IconLbl, 0.16, { ImageColor3 = sel and theme.AccentAlt or theme.Muted })
-            tw(t.TxtLbl, 0.16, { TextColor3 = sel and theme.Text or theme.Muted })
-        end
-    end
-
     function WindowApi:Tab(tOpts)
         tOpts = tOpts or {}
         local cat = tostring(tOpts.Category or "General")
         if not catHeaders[cat] then
             tabOrder += 1
             local ch = Instance.new("TextLabel")
-            ch.Size = UDim2.new(1, 0, 0, 20)
+            ch.Size = UDim2.new(1, 0, 0, 16)
             ch.BackgroundTransparency = 1
             ch.LayoutOrder = tabOrder
             styleDisplayFont(ch, false)
             ch.Text = "  " .. string.upper(cat)
-            ch.TextSize = 10
+            ch.TextSize = 9
             ch.TextXAlignment = Enum.TextXAlignment.Left
             ch.Parent = tabScroll
             registerThemeHook(function(th) ch.TextColor3 = th.Muted end)
@@ -978,7 +994,7 @@ function VxnqrUI.CreateWindow(opts)
         local btn = Instance.new("TextButton")
         btn.AutoButtonColor = false
         btn.Text = ""
-        btn.Size = UDim2.new(1, 0, 0, 34)
+        btn.Size = UDim2.new(1, 0, 0, 28)
         btn.BackgroundTransparency = 1
         btn.BorderSizePixel = 0
         btn.LayoutOrder = tabOrder
@@ -1194,7 +1210,7 @@ function VxnqrUI.CreateWindow(opts)
             local itemOrder = 0
 
             local function trackSearch(row, text)
-                table.insert(searchableItems, { Row = row, Key = string.lower(tostring(text or "")) })
+                table.insert(searchableItems, { Row = row, Key = string.lower(tostring(text or "")), Tab = tabRec })
             end
 
             function secApi:Paragraph(pOpts)
@@ -1257,17 +1273,20 @@ function VxnqrUI.CreateWindow(opts)
                 tOpts = tOpts or {}
                 itemOrder += 1
                 local val = tOpts.Value == true
+                local descTxt = tostring(tOpts.Desc or tOpts.Description or "")
+                local hasDesc = (descTxt ~= "")
                 local row = Instance.new("TextButton")
                 row.AutoButtonColor = false
                 row.Text = ""
-                row.Size = UDim2.new(1, 0, 0, 32)
+                row.Size = UDim2.new(1, 0, 0, hasDesc and 42 or 32)
                 row.BackgroundTransparency = 1
                 row.LayoutOrder = itemOrder
                 row.Parent = card
                 attachClickFX(row, getLiveAccent)
 
                 local lbl = Instance.new("TextLabel")
-                lbl.Size = UDim2.new(1, -48, 1, 0)
+                lbl.Position = hasDesc and UDim2.fromOffset(0, 3) or UDim2.fromOffset(0, 0)
+                lbl.Size = UDim2.new(1, -48, 0, hasDesc and 18 or 32)
                 lbl.BackgroundTransparency = 1
                 styleBodyFont(lbl, false)
                 lbl.Text = tostring(tOpts.Title or "Toggle")
@@ -1276,6 +1295,20 @@ function VxnqrUI.CreateWindow(opts)
                 lbl.TextTruncate = Enum.TextTruncate.AtEnd
                 lbl.Parent = row
                 registerThemeHook(function(th) lbl.TextColor3 = th.Text end)
+
+                if hasDesc then
+                    local dLbl = Instance.new("TextLabel")
+                    dLbl.Position = UDim2.fromOffset(0, 21)
+                    dLbl.Size = UDim2.new(1, -48, 0, 16)
+                    dLbl.BackgroundTransparency = 1
+                    styleBodyFont(dLbl, false)
+                    dLbl.Text = descTxt
+                    dLbl.TextSize = 10
+                    dLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    dLbl.TextTruncate = Enum.TextTruncate.AtEnd
+                    dLbl.Parent = row
+                    registerThemeHook(function(th) dLbl.TextColor3 = th.Muted end)
+                end
 
                 local pillBg = Instance.new("Frame")
                 pillBg.AnchorPoint = Vector2.new(1, 0.5)
@@ -1404,13 +1437,20 @@ function VxnqrUI.CreateWindow(opts)
                 end)
                 registerAccentHook(function(_, alt) valPill.TextColor3 = alt end)
 
-                local track = Instance.new("TextButton")
-                track.AutoButtonColor = false
-                track.Text = ""
-                track.Position = UDim2.fromOffset(0, 26)
+                local trackHit = Instance.new("TextButton")
+                trackHit.AutoButtonColor = false
+                trackHit.Text = ""
+                trackHit.Position = UDim2.fromOffset(0, 18)
+                trackHit.Size = UDim2.new(1, 0, 0, 24)
+                trackHit.BackgroundTransparency = 1
+                trackHit.Parent = box
+
+                local track = Instance.new("Frame")
+                track.AnchorPoint = Vector2.new(0, 0.5)
+                track.Position = UDim2.fromScale(0, 0.5)
                 track.Size = UDim2.new(1, 0, 0, 6)
                 track.BorderSizePixel = 0
-                track.Parent = box
+                track.Parent = trackHit
                 Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
                 registerThemeHook(function(th) track.BackgroundColor3 = th.Control end)
 
@@ -1425,7 +1465,7 @@ function VxnqrUI.CreateWindow(opts)
                 local knob = Instance.new("Frame")
                 knob.AnchorPoint = Vector2.new(0.5, 0.5)
                 knob.Position = UDim2.fromScale(1, 0.5)
-                knob.Size = UDim2.fromOffset(12, 12)
+                knob.Size = UDim2.fromOffset(14, 14)
                 knob.BackgroundColor3 = Color3.new(1, 1, 1)
                 knob.BorderSizePixel = 0
                 knob.Parent = fill
@@ -1440,28 +1480,43 @@ function VxnqrUI.CreateWindow(opts)
                 end
                 applyVal(val, false)
 
-                local dragging = false
+                local dragging, dragInp = false, nil
                 local function updateFromInput(xPos)
                     local rel = (xPos - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X)
                     applyVal(minV + math.clamp(rel, 0, 1) * (maxV - minV), true)
                 end
-                track.InputBegan:Connect(function(inp)
+                trackHit.InputBegan:Connect(function(inp)
                     if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                         dragging = true
-                        tw(knob, 0.12, { Size = UDim2.fromOffset(15, 15) })
+                        dragInp = inp
+                        tw(knob, 0.12, { Size = UDim2.fromOffset(17, 17) })
                         updateFromInput(inp.Position.X)
                     end
                 end)
                 UserInputService.InputChanged:Connect(function(inp)
-                    if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                    if not dragging then return end
+                    if inp.UserInputType == Enum.UserInputType.MouseMovement then
+                        if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+                            dragging = false
+                            dragInp = nil
+                            tw(knob, 0.14, { Size = UDim2.fromOffset(14, 14) })
+                            return
+                        end
+                        updateFromInput(inp.Position.X)
+                    elseif inp.UserInputType == Enum.UserInputType.Touch and inp == dragInp then
                         updateFromInput(inp.Position.X)
                     end
                 end)
                 UserInputService.InputEnded:Connect(function(inp)
-                    if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                    if inp == dragInp or inp.UserInputType == Enum.UserInputType.MouseButton1 then
                         dragging = false
-                        tw(knob, 0.14, { Size = UDim2.fromOffset(12, 12) })
+                        dragInp = nil
+                        tw(knob, 0.14, { Size = UDim2.fromOffset(14, 14) })
                     end
+                end)
+                UserInputService.WindowFocusReleased:Connect(function()
+                    dragging = false
+                    dragInp = nil
                 end)
 
                 trackSearch(box, sOpts.Title)
@@ -1808,7 +1863,7 @@ function VxnqrUI.CreateWindow(opts)
                     end
                 end
 
-                local optBtns = {}
+                local optRecs = {}
                 local isDropped = false
                 local function toggleList(open)
                     isDropped = open
@@ -1824,9 +1879,25 @@ function VxnqrUI.CreateWindow(opts)
                     end
                 end
 
+                local function repaintAllOptions()
+                    for _, rec in ipairs(optRecs) do
+                        local on = if multi then selectedSet[rec.Val] == true else (singleVal == rec.Val)
+                        rec.Btn.BackgroundColor3 = on and theme.Accent or theme.Control
+                        rec.Btn.BackgroundTransparency = on and 0.25 or 0.55
+                        rec.Btn.TextColor3 = on and Color3.new(1, 1, 1) or theme.Muted
+                    end
+                end
+
                 local function rebuildOptions()
-                    for _, b in pairs(optBtns) do b:Destroy() end
-                    optBtns = {}
+                    for _, rec in ipairs(optRecs) do rec.Btn:Destroy() end
+                    optRecs = {}
+                    local hasSearch = (#values > 6)
+                    filterBox.Visible = hasSearch
+                    filterBox.Text = ""
+                    local tOff = hasSearch and 34 or 6
+                    optScroll.Position = UDim2.fromOffset(6, tOff)
+                    optScroll.Size = UDim2.new(1, -12, 1, -tOff - 6)
+
                     for _, v in ipairs(values) do
                         local ob = Instance.new("TextButton")
                         ob.AutoButtonColor = false
@@ -1839,44 +1910,32 @@ function VxnqrUI.CreateWindow(opts)
                         ob.Parent = optScroll
                         Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 5)
                         attachClickFX(ob, getLiveAccent)
-                        optBtns[v] = ob
-                        local function paintOpt()
-                            local on = if multi then selectedSet[v] == true else (singleVal == v)
-                            ob.BackgroundColor3 = on and theme.Accent or theme.Control
-                            ob.BackgroundTransparency = on and 0.25 or 0.55
-                            ob.TextColor3 = on and Color3.new(1, 1, 1) or theme.Muted
-                        end
-                        paintOpt()
+                        table.insert(optRecs, { Btn = ob, Val = v })
                         ob.MouseButton1Click:Connect(function()
                             if multi then
                                 selectedSet[v] = not selectedSet[v]
                                 if not selectedSet[v] then selectedSet[v] = nil end
                                 updateDisplayText()
-                                paintOpt()
+                                repaintAllOptions()
                                 if dOpts.Callback then task.spawn(pcall, dOpts.Callback, toStringArray(selectedSet)) end
                             else
                                 singleVal = v
                                 updateDisplayText()
-                                for _, btnRef in pairs(optBtns) do
-                                    local nm = string.sub(btnRef.Text, 3)
-                                    local on = (nm == singleVal)
-                                    btnRef.BackgroundColor3 = on and theme.Accent or theme.Control
-                                    btnRef.BackgroundTransparency = on and 0.25 or 0.55
-                                    btnRef.TextColor3 = on and Color3.new(1, 1, 1) or theme.Muted
-                                end
+                                repaintAllOptions()
                                 toggleList(false)
                                 if dOpts.Callback then task.spawn(pcall, dOpts.Callback, singleVal) end
                             end
                         end)
                     end
+                    repaintAllOptions()
                     updateDisplayText()
                 end
                 rebuildOptions()
 
                 filterBox:GetPropertyChangedSignal("Text"):Connect(function()
                     local q = string.lower(filterBox.Text or "")
-                    for v, b in pairs(optBtns) do
-                        b.Visible = (q == "" or string.find(string.lower(v), q, 1, true) ~= nil)
+                    for _, rec in ipairs(optRecs) do
+                        rec.Btn.Visible = (q == "" or string.find(string.lower(rec.Val), q, 1, true) ~= nil)
                     end
                 end)
 

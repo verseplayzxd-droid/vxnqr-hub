@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local TeleportService = game:GetService("TeleportService")
 local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local VirtualUser = game:GetService("VirtualUser")
@@ -168,9 +169,9 @@ local Config = {
     WalkOnWater = false,
     FpsBoost = false,
     AntiAfk = true,
-    -- Tuning (safe defaults: 240 speed avoids rubberband; 22 Y avoids mob melee damage & shake)
+    -- Tuning (240 speed avoids rubberband; 18 Y avoids mob melee reach while staying inside 45-stud hit reach)
     TweenSpeed = 240,
-    FarmYOffset = 22,
+    FarmYOffset = 18,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -183,6 +184,8 @@ local State = {
     StatusText = "Idle",
     ActiveTween = nil,
     TweenGoal = nil,
+    MoveTarget = nil,
+    ManualMoveUntil = 0,
     BringAnchor = nil,
     BringAnchorMob = nil,
     CharParts = {},
@@ -198,7 +201,9 @@ local State = {
     EspFolder = nil,
     HadAnyEsp = false,
     LastAttack = 0,
-    LastAlign = 0,
+    LastGacha = 0,
+    LastStore = 0,
+    LastRaidAct = 0,
     LastMirageAlert = 0,
     LastMoonAlert = 0,
     LastFruitAlert = 0,
@@ -286,11 +291,14 @@ function H.Fmt(n)
 end
 
 function H.StopTween()
+    State.MoveTarget = nil
+    State.ManualMoveUntil = 0
     if State.ActiveTween then
         pcall(function() State.ActiveTween:Cancel() end)
         State.ActiveTween = nil
     end
     State.TweenGoal = nil
+    H.SetHover(false)
 end
 
 function H.SetHover(enabled)
@@ -317,38 +325,16 @@ function H.SetHover(enabled)
     end
 end
 
--- Anti-rubberband smooth tween + jitter-free snap only when needed
-function H.MoveTo(targetCF)
+-- Smooth anti-rubberband Heartbeat mover (zero tween-restart jitter)
+function H.MoveTo(targetCF, isManualTravel)
     local _, hrp = H.GetChar()
-    if not hrp or typeof(targetCF) ~= "CFrame" then return end
-    local dist = (hrp.Position - targetCF.Position).Magnitude
-
-    if dist <= 3.5 then
-        H.StopTween()
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
-        return true
-    elseif dist <= 12 then
-        H.StopTween()
-        hrp.AssemblyLinearVelocity = Vector3.zero
-        hrp.AssemblyAngularVelocity = Vector3.zero
-        hrp.CFrame = CFrame.new(targetCF.Position)
-        return true
+    if not hrp or typeof(targetCF) ~= "CFrame" then return false end
+    State.MoveTarget = targetCF.Position
+    if isManualTravel then
+        local dist = (hrp.Position - targetCF.Position).Magnitude
+        State.ManualMoveUntil = os.clock() + (dist / math.max(120, Config.TweenSpeed)) + 1.5
     end
-
-    if State.ActiveTween and State.ActiveTween.PlaybackState == Enum.PlaybackState.Playing
-        and State.TweenGoal and (State.TweenGoal - targetCF.Position).Magnitude <= 14 then
-        return false
-    end
-
-    local speed = math.clamp(Config.TweenSpeed, 120, 350)
-    local dur = math.max(0.08, dist / speed)
-    H.StopTween()
-    State.TweenGoal = targetCF.Position
-    local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = CFrame.new(targetCF.Position) })
-    State.ActiveTween = tw
-    tw:Play()
-    return false
+    return (hrp.Position - targetCF.Position).Magnitude <= 8
 end
 
 function H.EquipCat(cat)
@@ -423,11 +409,12 @@ function H.FastAttack()
     local enemies = Workspace:FindFirstChild("Enemies")
     if not enemies then return end
 
+    local maxRange = math.min(Config.AttackRange, 45)
     local targets = {}
     for _, mob in ipairs(enemies:GetChildren()) do
         local mHrp = mob:FindFirstChild("HumanoidRootPart")
         local mHum = mob:FindFirstChildOfClass("Humanoid")
-        if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= Config.AttackRange then
+        if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= maxRange then
             table.insert(targets, { mob, mHrp })
         end
     end
@@ -911,9 +898,21 @@ sAtk:Toggle({ Title = "Auto Race V3 Ability", Value = false, Callback = function
 sAtk:Toggle({ Title = "Auto Race V4 Awakening", Value = false, Callback = function(v) Config.AutoRaceV4 = v end })
 
 local sPvp = cR:Section({ Title = "Movement & PvP" })
-sPvp:Toggle({ Title = "WalkSpeed Override", Value = false, Callback = function(v) Config.WalkSpeedEnabled = v end })
+sPvp:Toggle({ Title = "WalkSpeed Override", Value = false, Callback = function(v)
+    Config.WalkSpeedEnabled = v
+    if not v then
+        local _, _, hum = H.GetChar()
+        if hum then hum.WalkSpeed = 16 end
+    end
+end })
 sPvp:Slider({ Title = "WalkSpeed", Min = 16, Max = 200, Step = 2, Value = 60, Callback = function(v) Config.WalkSpeedVal = v end })
-sPvp:Toggle({ Title = "JumpPower Override", Value = false, Callback = function(v) Config.JumpPowerEnabled = v end })
+sPvp:Toggle({ Title = "JumpPower Override", Value = false, Callback = function(v)
+    Config.JumpPowerEnabled = v
+    if not v then
+        local _, _, hum = H.GetChar()
+        if hum then hum.JumpPower = 50 end
+    end
+end })
 sPvp:Slider({ Title = "JumpPower", Min = 50, Max = 250, Step = 5, Value = 100, Callback = function(v) Config.JumpPowerVal = v end })
 sPvp:Toggle({ Title = "Infinite Geppo (Air Jump)", Value = false, Callback = function(v) Config.InfGeppo = v end })
 sPvp:Toggle({ Title = "No Dodge Cooldown", Value = false, Callback = function(v) Config.NoDodgeCooldown = v end })
@@ -1006,7 +1005,7 @@ sMirage:Button({ Title = "Tween To Mirage Island", Callback = function()
     local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
     local mir = locs and locs:FindFirstChild("Mirage Island")
     if mir then
-        H.MoveTo((mir:IsA("BasePart") and mir.CFrame or mir:GetPivot()) + Vector3.new(0, 60, 0))
+        H.MoveTo((mir:IsA("BasePart") and mir.CFrame or mir:GetPivot()) + Vector3.new(0, 60, 0), true)
     else
         Window:Notify({ Title = "Mirage", Content = "Mirage Island not spawned in this server.", Duration = 3 })
     end
@@ -1015,7 +1014,7 @@ sMirage:Button({ Title = "Tween To Kitsune Island", Callback = function()
     local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
     local kit = locs and locs:FindFirstChild("Kitsune Island")
     if kit then
-        H.MoveTo((kit:IsA("BasePart") and kit.CFrame or kit:GetPivot()) + Vector3.new(0, 40, 0))
+        H.MoveTo((kit:IsA("BasePart") and kit.CFrame or kit:GetPivot()) + Vector3.new(0, 40, 0), true)
     else
         Window:Notify({ Title = "Kitsune", Content = "Kitsune Island not spawned.", Duration = 3 })
     end
@@ -1093,7 +1092,7 @@ sRaid:Toggle({ Title = "Auto Awaken Fruit", Value = false, Callback = function(v
 local sV4 = raR:Section({ Title = "Race V4 & Law Raid" })
 sV4:Toggle({ Title = "Auto Law Raid (Order)", Value = false, Callback = function(v) Config.AutoLawRaid = v end })
 sV4:Toggle({ Title = "Auto Race V4 Trial", Value = false, Callback = function(v) Config.AutoTrialV4 = v end })
-sV4:Button({ Title = "Teleport Temple of Time", Callback = function() H.MoveTo(CFrame.new(28286, 14896, 102)) end })
+sV4:Button({ Title = "Teleport Temple of Time", Callback = function() H.MoveTo(CFrame.new(28286, 14896, 102), true) end })
 sV4:Button({ Title = "Check Race V4 Gear", Callback = function() H.CommF("UpgradeRace", "Check") end })
 
 -- ========================
@@ -1107,7 +1106,7 @@ sTravel:Dropdown({ Title = "Select Island", Values = islandList, Value = selIsla
 sTravel:Button({ Title = "Tween To Selected Island", Callback = function()
     local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
     local t = locs and locs:FindFirstChild(selIsland)
-    if t then H.MoveTo((t:IsA("BasePart") and t.CFrame or t:GetPivot()) + Vector3.new(0, 14, 0)) end
+    if t then H.MoveTo((t:IsA("BasePart") and t.CFrame or t:GetPivot()) + Vector3.new(0, 14, 0), true) end
 end })
 sTravel:Button({ Title = "Stop Current Tween", Callback = function() H.StopTween() end })
 sTravel:Button({ Title = "Travel First Sea", Callback = function() H.CommF("TravelMain") end })
@@ -1177,7 +1176,7 @@ sWorld:Toggle({ Title = "Anti-AFK", Value = true, Callback = function(v) Config.
 local cfL, cfR = SetTab:Columns(2)
 local sTune = cfL:Section({ Title = "Farm & Server Controls" })
 sTune:Slider({ Title = "Tween Speed", Min = 120, Max = 350, Step = 10, Value = 240, Callback = function(v) Config.TweenSpeed = v end })
-sTune:Slider({ Title = "Farm Hover Y Offset", Min = 14, Max = 35, Step = 1, Value = 22, Callback = function(v) Config.FarmYOffset = v end })
+sTune:Slider({ Title = "Farm Hover Y Offset", Min = 12, Max = 32, Step = 1, Value = 18, Callback = function(v) Config.FarmYOffset = v end })
 sTune:Segmented({ Title = "Team", Values = { "Pirates", "Marines" }, Value = "Pirates", Callback = function(v) Config.TeamChoice = v H.CommF("SetTeam", v) end })
 sTune:Button({ Title = "Rejoin Current Server", Callback = function() pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, LocalPlayer) end })
 sTune:Button({ Title = "Server Hop (Normal)", Callback = function() H.ServerHop(false) end })
@@ -1192,27 +1191,58 @@ sUi:Button({ Title = "Unload VXNQR HUB", Callback = function() Window:Destroy() 
 -- BACKGROUND LOOPS (Zero-Lag)
 -- ========================
 
+-- Smooth Heartbeat Mover + Hover Stabilizer
+table.insert(State.Connections, RunService.Heartbeat:Connect(function(dt)
+    if not State.Running then return end
+    local _, hrp, hum = H.GetChar()
+    if not hrp or not State.MoveTarget then return end
+    local stepDt = math.min(dt, 0.05)
+    local delta = State.MoveTarget - hrp.Position
+    local dist = delta.Magnitude
+
+    hrp.AssemblyLinearVelocity = Vector3.zero
+    hrp.AssemblyAngularVelocity = Vector3.zero
+    if hum then hum.Sit = false end
+    H.SetHover(true)
+
+    if dist > 3.5 then
+        local spd = math.clamp(Config.TweenSpeed, 120, 350)
+        local step = math.min(dist, spd * stepDt)
+        hrp.CFrame = CFrame.new(hrp.Position + delta.Unit * step)
+    elseif dist > 1.8 then
+        hrp.CFrame = CFrame.new(State.MoveTarget)
+    elseif State.ManualMoveUntil > 0 and os.clock() > State.ManualMoveUntil then
+        State.MoveTarget = nil
+        State.ManualMoveUntil = 0
+        H.SetHover(false)
+    end
+end))
+
+-- Infinite Geppo Air Jump
+table.insert(State.Connections, UserInputService.JumpRequest:Connect(function()
+    if State.Running and Config.InfGeppo then
+        local _, _, hum = H.GetChar()
+        if hum and hum:GetState() ~= Enum.HumanoidStateType.Jumping then
+            pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+        end
+    end
+end))
+
 table.insert(State.Connections, RunService.Stepped:Connect(function()
     if not State.Running then return end
     local char, hrp, hum = H.GetChar()
-    local isFarming = Config.AutoFarmLevel or Config.AutoFarmNearest or Config.AutoFarmSelectedMob
-        or Config.AutoFarmBoss or Config.AutoFarmAllBosses or Config.AutoChests
-        or Config.RaidKillAura or Config.AutoNextIsland or Config.AutoFarmBones
-        or Config.AutoFarmCakePrince or Config.AutoFarmEctoplasm or Config.AutoFarmFactory
-        or Config.AutoFarmPirateRaid or Config.AutoFarmElite or Config.AutoSeaBeasts
-        or Config.AutoTerrorShark or Config.AutoShipRaid or Config.AutoKitsuneEmber
-        or Config.AutoFarmObservation or State.ActiveTween ~= nil
+    local isMoving = (State.MoveTarget ~= nil)
 
-    if char and isFarming then
+    if char and isMoving then
         for _, p in ipairs(State.CharParts) do
             if p.Parent and p.CanCollide then p.CanCollide = false end
         end
         H.SetHover(true)
-    else
+    elseif not isMoving then
         H.SetHover(false)
     end
 
-    if char and Config.NoStun then
+    if char and (Config.NoStun or Config.NoDodgeCooldown) then
         local busy = char:FindFirstChild("Busy")
         local stun = char:FindFirstChild("Stun")
         if busy and busy:IsA("BoolValue") and busy.Value then busy.Value = false end
@@ -1388,16 +1418,22 @@ task.spawn(function()
                 Window:Notify({ Title = "Chest Farm", Content = "Paused for rare drop!", Duration = 5 })
             else
                 local _, hrp = H.GetChar()
-                local bestPos, bestD = nil, math.huge
+                local bestChest, bestD = nil, math.huge
                 if hrp then
                     for _, c in ipairs(H.GetChests()) do
                         local d = (c.Pos - hrp.Position).Magnitude
-                        if d < bestD then bestD = d bestPos = c.Pos end
+                        if d < bestD then bestD = d bestChest = c end
                     end
                 end
-                if bestPos then
+                if bestChest then
                     State.StatusText = "Collecting Chests"
-                    H.MoveTo(CFrame.new(bestPos + Vector3.new(0, 3, 0)))
+                    H.MoveTo(CFrame.new(bestChest.Pos + Vector3.new(0, 2, 0)))
+                    if bestD <= 18 and type(firetouchinterest) == "function" then
+                        pcall(function()
+                            firetouchinterest(hrp, bestChest.Part, 0)
+                            firetouchinterest(hrp, bestChest.Part, 1)
+                        end)
+                    end
                 elseif Config.ChestHop then
                     H.ServerHop(true) task.wait(5)
                 end
@@ -1510,6 +1546,9 @@ task.spawn(function()
                 if part then
                     State.StatusText = "Azure Ember"
                     H.MoveTo(part.CFrame)
+                    pcall(function()
+                        require(ReplicatedStorage.Modules.Net):RemoteEvent("CollectBlueEmber"):FireServer(ember)
+                    end)
                 end
             end
 
@@ -1536,6 +1575,9 @@ task.spawn(function()
         else
             State.StatusText = "Idle"
             State.BringAnchor = nil
+            if State.ManualMoveUntil <= os.clock() then
+                State.MoveTarget = nil
+            end
         end
 
         if Config.SpectatePlayer and Config.TargetPlayer ~= "" then
@@ -1603,20 +1645,33 @@ task.spawn(function()
             end
         end
 
-        if Config.AutoRandomFruit then rollRandomFruit() end
+        if Config.AutoRandomFruit and (os.clock() - State.LastGacha >= 5) then
+            State.LastGacha = os.clock()
+            rollRandomFruit()
+        end
         if Config.AutoBuyFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, false) end
         if Config.AutoBuyMirageFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, true) end
 
         if Config.AutoCollectFruit then
+            local _, hrp = H.GetChar()
             for _, obj in ipairs(Workspace:GetChildren()) do
                 if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") then
                     local part = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
-                    if part then H.MoveTo(part.CFrame) end
+                    if part then
+                        H.MoveTo(part.CFrame, true)
+                        if hrp and (part.Position - hrp.Position).Magnitude <= 20 and type(firetouchinterest) == "function" then
+                            pcall(function()
+                                firetouchinterest(hrp, part, 0)
+                                firetouchinterest(hrp, part, 1)
+                            end)
+                        end
+                    end
                 end
             end
         end
 
-        if Config.AutoStoreFruit then
+        if Config.AutoStoreFruit and (os.clock() - State.LastStore >= 2) then
+            State.LastStore = os.clock()
             local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
             local char = LocalPlayer.Character
             for _, box in ipairs({ bp, char }) do
@@ -1630,9 +1685,18 @@ task.spawn(function()
             end
         end
 
-        if Config.AutoBuyChip then H.CommF("RaidsNpc", "Select", Config.RaidChip) end
-        if Config.AutoStartRaid then H.CommF("RaidsNpc", "Start") end
-        if Config.AutoAwaken then H.CommF("Awakener", "Awaken") end
+        if (Config.AutoBuyChip or Config.AutoStartRaid or Config.AutoAwaken) and (os.clock() - State.LastRaidAct >= 2) then
+            State.LastRaidAct = os.clock()
+            if Config.AutoBuyChip then
+                local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
+                local char = LocalPlayer.Character
+                if not ((bp and bp:FindFirstChild("Microchip")) or (char and char:FindFirstChild("Microchip"))) then
+                    H.CommF("RaidsNpc", "Select", Config.RaidChip)
+                end
+            end
+            if Config.AutoStartRaid then H.CommF("RaidsNpc", "Start") end
+            if Config.AutoAwaken then H.CommF("Awakener", "Awaken") end
+        end
 
         if Config.MirageNotify and (os.clock() - State.LastMirageAlert > 45) then
             local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")

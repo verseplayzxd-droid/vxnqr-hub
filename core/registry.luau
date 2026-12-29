@@ -27,7 +27,7 @@ Registry.Games = {
         Key = "blox_fruits",
         Name = "Blox Fruits",
         File = "games/blox_fruits.luau",
-        PlaceIds = { 2753915549, 4442272183, 7449423635 },
+        PlaceIds = { 2753915549, 85211729168715, 4442272183, 7449423635 },
         GameIds = { 994732206 },
     },
     -- Add future per-game scripts here, e.g.:
