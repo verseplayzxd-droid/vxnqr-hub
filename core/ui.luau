@@ -1734,8 +1734,9 @@ function VxnqrUI.CreateWindow(opts)
                 arrowLbl.Position = UDim2.new(1, -8, 0.5, 0)
                 arrowLbl.Size = UDim2.fromOffset(14, 14)
                 arrowLbl.BackgroundTransparency = 1
-                arrowLbl.Text = "▾"
-                arrowLbl.TextSize = 12
+                styleDisplayFont(arrowLbl, false)
+                arrowLbl.Text = "v"
+                arrowLbl.TextSize = 10
                 arrowLbl.Parent = headerBtn
                 registerThemeHook(function(th) arrowLbl.TextColor3 = th.Muted end)
 
