@@ -422,6 +422,19 @@ local function createFloatingPill(opts)
     local dragging, dragged = false, false
     local dragInput = nil
     local dragStart, startPos
+    local lastRestore = 0
+    local function tryRestore()
+        if dragged then return end
+        local now = os.clock()
+        if now - lastRestore < 0.25 then return end
+        lastRestore = now
+        dragging = false
+        dragInput = nil
+        if opts.OnRestore then
+            opts.OnRestore()
+        end
+    end
+
     pill.InputBegan:Connect(function(inp)
         if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
             dragging, dragged = true, false
@@ -438,27 +451,33 @@ local function createFloatingPill(opts)
                 return
             end
             local d = inp.Position - dragStart
-            if d.Magnitude > 5 then
+            if d.Magnitude > 9 then
                 dragged = true
                 pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
             end
         elseif inp.UserInputType == Enum.UserInputType.Touch and inp == dragInput then
             local d = inp.Position - dragStart
-            if d.Magnitude > 5 then
+            if d.Magnitude > 9 then
                 dragged = true
                 pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
             end
         end
     end)
+    pill.Activated:Connect(function()
+        tryRestore()
+    end)
+    pill.MouseButton1Click:Connect(function()
+        tryRestore()
+    end)
     UserInputService.InputEnded:Connect(function(inp)
-        if not dragging then return end
         if inp == dragInput or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-            local shouldRestore = not dragged
+            local wasDown = dragging
             dragging = false
             dragInput = nil
-            if shouldRestore and opts.OnRestore then
-                opts.OnRestore()
+            if wasDown and not dragged then
+                tryRestore()
             end
+            task.defer(function() dragged = false end)
         end
     end)
     UserInputService.WindowFocusReleased:Connect(function()
