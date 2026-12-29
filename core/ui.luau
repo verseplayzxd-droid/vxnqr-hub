@@ -360,7 +360,7 @@ local function createFloatingPill(opts)
     pill.Text = ""
     pill.Visible = false
     pill.AnchorPoint = Vector2.new(0.5, 0)
-    pill.Position = UDim2.new(0.5, 0, 0, 14)
+    pill.Position = UDim2.new(0.5, 0, 0, 68)
     pill.Size = UDim2.fromOffset(154, 40)
     pill.BackgroundColor3 = Color3.fromRGB(12, 16, 28)
     pill.BackgroundTransparency = 0.22
@@ -851,6 +851,7 @@ function VxnqrUI.CreateWindow(opts)
     local isAlive = true
     local isOpen = isRevealed
     local unloadCallbacks = {}
+    local WindowApi = {}
     local reopenPill, pillStroke = createFloatingPill({
         Parent = gui,
         Title = tostring(opts.Title or "VXNQR HUB"),
@@ -886,8 +887,6 @@ function VxnqrUI.CreateWindow(opts)
             end
         end
     end)
-
-    local WindowApi = {}
 
     function WindowApi:SetVisible(visible)
         if not isAlive then return end
