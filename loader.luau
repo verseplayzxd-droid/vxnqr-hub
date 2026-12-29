@@ -74,7 +74,7 @@ local function httpFetchText(url)
     return nil
 end
 
-local CACHE_DIR = "VXNQRHub/cache_v8"
+local CACHE_DIR = "VXNQRHub/cache_v9"
 
 local function ensureCacheDir(relPath)
     if type(makefolder) ~= "function" then return end
@@ -107,28 +107,16 @@ local function writeCached(relPath, body)
 end
 
 local function loadRemoteLib(url, chunkName, cacheName)
-    local cached = cacheName and readCached(cacheName) or nil
-    if cached then
-        -- Refresh cache silently in background so boot stays instant
-        task.spawn(function()
-            local fresh = httpFetchText(url)
-            if fresh and fresh ~= cached then
-                writeCached(cacheName, fresh)
-            end
-        end)
-        local fn = loadstring(cached, "=" .. tostring(chunkName or "maclib"))
-        if type(fn) == "function" then
-            local ok, mod = pcall(fn)
-            if ok and mod then return mod, nil end
-        end
-    end
-
     local src = httpFetchText(url)
+    if src then
+        if cacheName then
+            writeCached(cacheName, src)
+        end
+    else
+        src = cacheName and readCached(cacheName) or nil
+    end
     if not src then
         return nil, "Failed to download " .. tostring(chunkName or url)
-    end
-    if cacheName then
-        writeCached(cacheName, src)
     end
     local fn, compileErr = loadstring(src, "=" .. tostring(chunkName or "maclib"))
     if type(fn) ~= "function" then
@@ -154,21 +142,15 @@ local function loadSource(relPath)
     end
 
     local url = string.gsub(CONFIG.RepoBase, "/+$", "") .. "/" .. relPath
-    local cached = readCached(relPath)
-    if cached then
-        task.spawn(function()
-            local fresh = httpFetchText(url)
-            if fresh and fresh ~= cached then
-                writeCached(relPath, fresh)
-            end
-        end)
-        return cached, "cache"
-    end
-
     local remoteText = httpFetchText(url)
     if remoteText then
         writeCached(relPath, remoteText)
         return remoteText, "github"
+    end
+
+    local cached = readCached(relPath)
+    if cached then
+        return cached, "cache"
     end
     return nil, "Failed to fetch " .. relPath .. " (check connection)"
 end

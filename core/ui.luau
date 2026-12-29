@@ -995,7 +995,7 @@ function VxnqrUI.CreateWindow(opts)
         txtLbl.Size = UDim2.new(1, -40, 1, 0)
         txtLbl.BackgroundTransparency = 1
         styleBodyFont(txtLbl, true)
-        txtLbl.Text = tostring(tOpts.Title or "Tab")
+        txtLbl.Text = tostring(tOpts.Title or tOpts.Name or "Tab")
         txtLbl.TextSize = 12
         txtLbl.TextXAlignment = Enum.TextXAlignment.Left
         txtLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1579,7 +1579,7 @@ function VxnqrUI.CreateWindow(opts)
             function secApi:Segmented(sgOpts)
                 sgOpts = sgOpts or {}
                 itemOrder += 1
-                local vals = sgOpts.Values or {}
+                local vals = sgOpts.Values or sgOpts.Options or {}
                 local cur = tostring(sgOpts.Value or vals[1] or "")
 
                 local wrap = Instance.new("Frame")

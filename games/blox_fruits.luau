@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local TeleportService = game:GetService("TeleportService")
 local HttpService = game:GetService("HttpService")
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
@@ -172,7 +173,7 @@ local Config = {
     AntiAfk = true,
     -- Tuning
     TweenSpeed = 290,
-    FarmYOffset = 22,
+    FarmYOffset = 10,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -184,6 +185,9 @@ local State = {
     SeaName = "First Sea",
     StatusText = "Idle",
     ActiveTween = nil,
+    TweenGoal = nil,
+    NetAtk = nil,
+    NetHit = nil,
     Connections = {},
     EspFolder = nil,
     LastAttack = 0,
@@ -257,19 +261,47 @@ function H.StopTween()
         pcall(function() State.ActiveTween:Cancel() end)
         State.ActiveTween = nil
     end
+    State.TweenGoal = nil
+end
+
+function H.SetHover(enabled)
+    local _, hrp = H.GetChar()
+    if not hrp then return end
+    local bv = hrp:FindFirstChild("VXNQR_HoverBV")
+    if enabled then
+        if not bv then
+            bv = Instance.new("BodyVelocity")
+            bv.Name = "VXNQR_HoverBV"
+            bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+            bv.Velocity = Vector3.zero
+            bv.Parent = hrp
+        else
+            bv.Velocity = Vector3.zero
+        end
+    elseif bv then
+        bv:Destroy()
+    end
 end
 
 function H.TweenTo(targetCF)
     local _, hrp = H.GetChar()
     if not hrp or typeof(targetCF) ~= "CFrame" then return end
     local dist = (hrp.Position - targetCF.Position).Magnitude
-    if dist < 12 then
+    if dist <= 16 then
+        H.StopTween()
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
         hrp.CFrame = targetCF
         return
+    end
+    if State.ActiveTween and State.ActiveTween.PlaybackState == Enum.PlaybackState.Playing
+        and State.TweenGoal and (State.TweenGoal - targetCF.Position).Magnitude <= 14 then
+        return State.ActiveTween
     end
     local speed = math.clamp(Config.TweenSpeed, 120, 400)
     local dur = math.max(0.06, dist / speed)
     H.StopTween()
+    State.TweenGoal = targetCF.Position
     local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = targetCF })
     State.ActiveTween = tw
     tw:Play()
@@ -337,10 +369,19 @@ function H.FastAttack()
     end
     if #targets == 0 then return end
 
-    local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
-    local regAtk = net and net:FindFirstChild("RE/RegisterAttack")
-    local regHit = net and net:FindFirstChild("RE/RegisterHit")
-    if regAtk and regHit then
+    local okNet, regAtk, regHit = pcall(function()
+        if State.NetAtk and State.NetHit then
+            return State.NetAtk, State.NetHit
+        end
+        local netMod = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+        if not netMod then return nil, nil end
+        local Net = require(netMod)
+        local atk = Net:RemoteEvent("RegisterAttack", true)
+        local hit = Net:RemoteEvent("RegisterHit", true)
+        State.NetAtk, State.NetHit = atk, hit
+        return atk, hit
+    end)
+    if okNet and regAtk and regHit then
         pcall(function()
             regAtk:FireServer(0)
             regHit:FireServer(targets[1][2], targets)
@@ -355,6 +396,11 @@ end
 
 function H.BringMobs(anchorPos, targetName)
     if not Config.BringMobs then return end
+    pcall(function()
+        if type(sethiddenproperty) == "function" then
+            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+        end
+    end)
     local enemies = Workspace:FindFirstChild("Enemies")
     if not enemies then return end
     for _, mob in ipairs(enemies:GetChildren()) do
@@ -379,6 +425,40 @@ function H.HasQuest()
     local main = pg and pg:FindFirstChild("Main")
     local q = main and main:FindFirstChild("Quest")
     return q and q.Visible == true
+end
+
+function H.GetQuestTitleText()
+    local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    local main = pg and pg:FindFirstChild("Main")
+    local q = main and main:FindFirstChild("Quest")
+    local cont = q and q:FindFirstChild("Container")
+    local qt = cont and cont:FindFirstChild("QuestTitle")
+    local lbl = qt and qt:FindFirstChild("Title")
+    return lbl and tostring(lbl.Text or "") or ""
+end
+
+function H.GetChests()
+    local list, seen = {}, {}
+    local function addInst(c)
+        if not c or seen[c] or not c.Parent then return end
+        if c:GetAttribute("IsDisabled") == true then return end
+        seen[c] = true
+        local pos = c:IsA("BasePart") and c.Position or (c:IsA("Model") and c:GetPivot().Position)
+        local part = c:IsA("BasePart") and c or c:FindFirstChildWhichIsA("BasePart")
+        if pos and part then
+            table.insert(list, { Inst = c, Part = part, Pos = pos, Name = c.Name })
+        end
+    end
+    for _, c in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+        addInst(c)
+    end
+    local cf = Workspace:FindFirstChild("ChestModels")
+    if cf then
+        for _, c in ipairs(cf:GetChildren()) do
+            addInst(c)
+        end
+    end
+    return list
 end
 
 function H.ServerHop(lowPlayer)
@@ -449,11 +529,72 @@ local QUEST_TABLE = {
     { Min = 2450, Max = 2600, Mob = "Isle Outlaw",         Quest = "TikiQuest1",       Idx = 1, QPos = Vector3.new(-16547, 61, -173),  MPos = Vector3.new(-16442, 116, -264) },
 }
 
+function H.FindMobSpawnPos(mobName, fallbackPos)
+    local wo = Workspace:FindFirstChild("_WorldOrigin")
+    local sp = wo and wo:FindFirstChild("EnemySpawns")
+    if sp then
+        for _, s in ipairs(sp:GetChildren()) do
+            local clean = string.match(s.Name, "^(.-)%s*%[Lv%.") or s.Name
+            if clean == mobName then
+                return s:IsA("BasePart") and s.Position or s:GetPivot().Position
+            end
+        end
+    end
+    return fallbackPos
+end
+
 function H.GetQuest(lvl)
+    -- Prefer live GuideModule.Data.NPCList + ReplicatedStorage.Quests so coords never go stale
+    local bestDyn = nil
+    local okDyn, resDyn = pcall(function()
+        local gMod = require(ReplicatedStorage:FindFirstChild("GuideModule"))
+        local qMod = require(ReplicatedStorage:FindFirstChild("Quests"))
+        if type(gMod) ~= "table" or type(gMod.Data) ~= "table" or type(qMod) ~= "table" then return nil end
+        local pick, bestReq = nil, -1
+        for _, npcInfo in pairs(gMod.Data.NPCList or {}) do
+            if type(npcInfo) == "table" and npcInfo.InternalQuestName and npcInfo.Position then
+                local qList = qMod[npcInfo.InternalQuestName]
+                if type(qList) == "table" then
+                    for idx, qEntry in ipairs(qList) do
+                        local req = tonumber(qEntry.LevelReq) or 0
+                        if req <= lvl and type(qEntry.Task) == "table" then
+                            local mobName, count = next(qEntry.Task)
+                            if mobName and (count or 0) > 1 then
+                                local teamOk = true
+                                if req == 0 and LocalPlayer.Team then
+                                    local tn = LocalPlayer.Team.Name
+                                    if tn == "Pirates" and npcInfo.InternalQuestName == "MarineQuest" then teamOk = false end
+                                    if tn == "Marines" and npcInfo.InternalQuestName == "BanditQuest1" then teamOk = false end
+                                end
+                                if teamOk and req >= bestReq then
+                                    bestReq = req
+                                    pick = {
+                                        Min = req,
+                                        Mob = mobName,
+                                        Quest = npcInfo.InternalQuestName,
+                                        Idx = idx,
+                                        QPos = npcInfo.Position,
+                                        MPos = H.FindMobSpawnPos(mobName, npcInfo.Position),
+                                    }
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        return pick
+    end)
+    if okDyn and type(resDyn) == "table" then
+        bestDyn = resDyn
+    end
+    if bestDyn then return bestDyn end
+
     local best = QUEST_TABLE[1]
     for _, q in ipairs(QUEST_TABLE) do
         if lvl >= q.Min then best = q end
     end
+    best.MPos = H.FindMobSpawnPos(best.Mob, best.MPos)
     return best
 end
 
@@ -849,7 +990,7 @@ sWorld:Toggle({ Title = "Anti-AFK", Value = true, Callback = function(v) Config.
 local cfL, cfR = SetTab:Columns(2)
 local sTune = cfL:Section({ Title = "Farm & Server Controls" })
 sTune:Slider({ Title = "Tween Speed", Min = 150, Max = 380, Step = 10, Value = 290, Callback = function(v) Config.TweenSpeed = v end })
-sTune:Slider({ Title = "Farm Hover Y Offset", Min = 10, Max = 40, Step = 2, Value = 22, Callback = function(v) Config.FarmYOffset = v end })
+sTune:Slider({ Title = "Farm Hover Y Offset", Min = 4, Max = 35, Step = 1, Value = 10, Callback = function(v) Config.FarmYOffset = v end })
 sTune:Segmented({ Title = "Team", Options = { "Pirates", "Marines" }, Value = "Pirates", Callback = function(v) Config.TeamChoice = v H.CommF("SetTeam", v) end })
 sTune:Button({ Title = "Rejoin Current Server", Callback = function() pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, LocalPlayer) end })
 sTune:Button({ Title = "Server Hop (Normal)", Callback = function() H.ServerHop(false) end })
@@ -877,6 +1018,9 @@ table.insert(State.Connections, RunService.Stepped:Connect(function()
         for _, p in ipairs(char:GetDescendants()) do
             if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
         end
+        H.SetHover(true)
+    else
+        H.SetHover(false)
     end
     if hum then
         if Config.WalkSpeedEnabled then hum.WalkSpeed = Config.WalkSpeedVal end
@@ -929,13 +1073,20 @@ task.spawn(function()
         if Config.AutoFarmLevel then
             local lvl = H.GetData("Level", 1)
             local q = H.GetQuest(lvl)
+            if H.HasQuest() then
+                local curQ = H.GetQuestTitleText()
+                if curQ ~= "" and not string.find(curQ, q.Mob, 1, true) then
+                    H.CommF("AbandonQuest")
+                    task.wait(0.2)
+                end
+            end
             if not H.HasQuest() then
                 State.StatusText = "Quest: " .. q.Mob
                 H.TweenTo(CFrame.new(q.QPos + Vector3.new(0, 6, 0)))
                 local _, hrp = H.GetChar()
-                if hrp and (hrp.Position - q.QPos).Magnitude < 25 then
+                if hrp and (hrp.Position - q.QPos).Magnitude < 40 then
                     H.CommF("StartQuest", q.Quest, q.Idx)
-                    task.wait(0.2)
+                    task.wait(0.25)
                 end
             else
                 local enemies = Workspace:FindFirstChild("Enemies")
@@ -1033,16 +1184,12 @@ task.spawn(function()
                 State.StatusText = "Rare Item Found!"
                 Window:Notify({ Title = "Chest Farm", Content = "Paused for rare drop!", Duration = 5 })
             else
-                local cf = Workspace:FindFirstChild("ChestModels")
                 local _, hrp = H.GetChar()
                 local bestPos, bestD = nil, math.huge
-                if cf and hrp then
-                    for _, c in ipairs(cf:GetChildren()) do
-                        local pos = c:IsA("BasePart") and c.Position or (c:IsA("Model") and c:GetPivot().Position)
-                        if pos then
-                            local d = (pos - hrp.Position).Magnitude
-                            if d < bestD then bestD = d bestPos = pos end
-                        end
+                if hrp then
+                    for _, c in ipairs(H.GetChests()) do
+                        local d = (c.Pos - hrp.Position).Magnitude
+                        if d < bestD then bestD = d bestPos = c.Pos end
                     end
                 end
                 if bestPos then
@@ -1386,15 +1533,9 @@ task.spawn(function()
         end
 
         if Config.ChestESP then
-            local cf = Workspace:FindFirstChild("ChestModels")
-            if cf then
-                for _, c in ipairs(cf:GetChildren()) do
-                    local part = c:IsA("BasePart") and c or c:FindFirstChildWhichIsA("BasePart")
-                    if part then
-                        local d = math.floor((part.Position - hrp.Position).Magnitude)
-                        if d <= 2500 then makeTag(part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21)) end
-                    end
-                end
+            for _, c in ipairs(H.GetChests()) do
+                local d = math.floor((c.Pos - hrp.Position).Magnitude)
+                if d <= 3500 then makeTag(c.Part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21)) end
             end
         end
 
@@ -1458,6 +1599,7 @@ end)
 Window:OnUnload(function()
     State.Running = false
     H.StopTween()
+    H.SetHover(false)
     for _, c in ipairs(State.Connections) do pcall(function() c:Disconnect() end) end
     if State.EspFolder then pcall(function() State.EspFolder:Destroy() end) end
     Lighting.FogEnd = State.SavedFogEnd
