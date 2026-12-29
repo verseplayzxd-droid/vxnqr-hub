@@ -1345,12 +1345,14 @@ function VxnqrUI.CreateWindow(opts)
             function secApi:Slider(sOpts)
                 sOpts = sOpts or {}
                 itemOrder += 1
-                local vs = sOpts.Value or {}
+                local vs = type(sOpts.Value) == "table" and sOpts.Value or sOpts
                 local minV = tonumber(vs.Min) or 0
                 local maxV = tonumber(vs.Max) or 100
                 local step = tonumber(sOpts.Step) or 1
                 local prec = calcRounding(step)
-                local val = snapSlider(vs.Default or minV, minV, maxV, step, prec)
+                local rawDef = type(sOpts.Value) == "table" and sOpts.Value.Default
+                    or (sOpts.Default ~= nil and sOpts.Default or sOpts.Value)
+                local val = snapSlider(rawDef or minV, minV, maxV, step, prec)
 
                 local box = Instance.new("Frame")
                 box.Size = UDim2.new(1, 0, 0, 44)
