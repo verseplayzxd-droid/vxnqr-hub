@@ -1,9 +1,9 @@
 --[[
-    VXNQR HUB - Dedicated Blox Fruits Module
+    VXNQR HUB - Dedicated Blox Fruits Module (120+ Features)
     PlaceIds: 2753915549 (First Sea), 4442272183 (Second Sea), 7449423635 (Third Sea)
     UniverseId: 994732206
-    Built against verified game internals (place 2753915549 FREE Blox Fruits.rbxl):
-      - ReplicatedStorage.Remotes.CommF_ / CommE
+    Verified against place 2753915549 FREE Blox Fruits.rbxl:
+      - ReplicatedStorage.Remotes.CommF_ / CommE / Redeem
       - ReplicatedStorage.Modules.Net (RE/RegisterAttack, RE/RegisterHit)
       - workspace._WorldOrigin (Locations, EnemySpawns), workspace.Enemies, workspace.ChestModels
       - LocalPlayer.Data (Level, Beli, Fragments, DevilFruit, Points, Race)
@@ -16,6 +16,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
@@ -55,53 +57,120 @@ local UILib = (type(LoaderCtx) == "table" and LoaderCtx.UI) or loadCoreModule("c
 local IconsMod = (type(LoaderCtx) == "table" and LoaderCtx.Icons) or loadCoreModule("core/icons.luau")
 assert(UILib and type(UILib.CreateWindow) == "function", "[VXNQR HUB] core/ui.luau unavailable")
 
--- State & Config grouped in tables to stay well below Luau's 200-local limit
+-- All config & runtime state in tables (keeps locals well below Luau's 200-local limit)
 local Config = {
+    -- Farm
     AutoFarmLevel = false,
     AutoFarmNearest = false,
+    AutoFarmSelectedMob = false,
+    SelectedMob = "Bandit",
     AutoFarmBoss = false,
+    AutoFarmAllBosses = false,
+    AutoHopBoss = false,
     SelectedBoss = "The Gorilla King",
+    AutoFarmBones = false,
+    AutoFarmCakePrince = false,
+    AutoFarmEctoplasm = false,
+    AutoFarmFactory = false,
+    AutoFarmPirateRaid = false,
+    AutoFarmElite = false,
+    AutoFarmObservation = false,
+    AutoChests = false,
+    ChestHop = false,
+    StopOnRareItem = true,
+    -- Mastery & Quests
     AutoMastery = false,
     MasteryMethod = "Blox Fruit",
     MasteryHpPct = 25,
-    AutoChests = false,
-    StopOnRareItem = true,
+    MasteryUseZ = true,
+    MasteryUseX = true,
+    MasteryUseC = true,
+    MasteryUseV = false,
+    MasteryUseF = false,
+    AutoSaberQuest = false,
+    AutoBartiloQuest = false,
+    AutoSecondSea = false,
+    AutoThirdSea = false,
+    AutoCDKQuest = false,
+    AutoSoulGuitar = false,
+    -- Combat & PvP
     FastAttack = true,
-    AttackDelay = 0.08,
-    AttackRange = 55,
+    FastAttackMode = "Super Fast",
+    AttackDelay = 0.06,
+    AttackRange = 60,
     BringMobs = true,
-    BringRadius = 260,
+    BringRadius = 280,
     WeaponCategory = "Melee",
+    AutoEquip = true,
     AutoBuso = true,
     AutoKen = false,
-    AutoRaceAbility = false,
+    AutoRaceV3 = false,
+    AutoRaceV4 = false,
+    NoDodgeCooldown = false,
+    InfGeppo = false,
+    InfSoru = false,
+    NoStun = false,
+    WalkSpeedEnabled = false,
+    WalkSpeedVal = 60,
+    JumpPowerEnabled = false,
+    JumpPowerVal = 100,
+    TargetPlayer = "",
+    SpectatePlayer = false,
+    AutoKillPlayer = false,
+    AimbotSkill = false,
+    -- Stats & Codes
     AutoStatMelee = false,
     AutoStatDefense = false,
     AutoStatSword = false,
     AutoStatGun = false,
     AutoStatFruit = false,
     StatPointsPerTick = 5,
+    CustomCode = "",
+    -- Sea Events
+    AutoSeaBeasts = false,
+    AutoTerrorShark = false,
+    AutoShipRaid = false,
+    AutoMirageGear = false,
+    AutoKitsuneEmber = false,
+    AutoSailBoat = false,
+    BoatSpeedBoost = false,
+    BoatSpeedVal = 250,
+    MirageNotify = true,
+    FullMoonNotify = true,
+    -- Fruits
     AutoRandomFruit = false,
     AutoCollectFruit = false,
     AutoStoreFruit = false,
+    AutoDropFruit = false,
     AutoBuyFruit = false,
+    AutoBuyMirageFruit = false,
+    AutoEatFruit = false,
     SnipeFruit = "Kitsune-Kitsune",
+    FruitSpawnAlert = true,
+    -- Raids
     RaidChip = "Flame",
     AutoBuyChip = false,
     AutoStartRaid = false,
     RaidKillAura = false,
     AutoNextIsland = false,
     AutoAwaken = false,
-    AutoSeaEvents = false,
-    MirageNotify = true,
+    AutoLawRaid = false,
+    AutoTrialV4 = false,
+    -- Visuals & World
     FruitESP = false,
     ChestESP = false,
     PlayerESP = false,
+    MobESP = false,
+    BossESP = false,
     IslandESP = false,
+    FlowerESP = false,
+    MirageESP = false,
     Fullbright = false,
     NoFog = false,
     WalkOnWater = false,
+    FpsBoost = false,
     AntiAfk = true,
+    -- Tuning
     TweenSpeed = 290,
     FarmYOffset = 22,
     TeamChoice = "Pirates",
@@ -119,68 +188,63 @@ local State = {
     EspFolder = nil,
     LastAttack = 0,
     LastMirageAlert = 0,
+    LastMoonAlert = 0,
+    LastFruitAlert = 0,
     SavedFogEnd = Lighting.FogEnd,
     SavedAmbient = Lighting.Ambient,
     SavedBrightness = Lighting.Brightness,
 }
 
--- Detect Sea by PlaceId
 if game.PlaceId == 4442272183 then
     State.Sea = 2
     State.SeaName = "Second Sea"
 elseif game.PlaceId == 7449423635 then
     State.Sea = 3
     State.SeaName = "Third Sea"
-else
-    State.Sea = 1
-    State.SeaName = "First Sea"
 end
 
--- Core Game Helpers
-local Helpers = {}
+-- Core Helpers
+local H = {}
 
-function Helpers.GetCommF()
+function H.GetCommF()
     local rem = ReplicatedStorage:FindFirstChild("Remotes")
     return rem and rem:FindFirstChild("CommF_") or nil
 end
 
-function Helpers.GetCommE()
+function H.GetCommE()
     local rem = ReplicatedStorage:FindFirstChild("Remotes")
     return rem and rem:FindFirstChild("CommE") or nil
 end
 
-function Helpers.InvokeCommF(...)
-    local cf = Helpers.GetCommF()
+function H.CommF(...)
+    local cf = H.GetCommF()
     if cf and cf:IsA("RemoteFunction") then
         return pcall(cf.InvokeServer, cf, ...)
     end
     return false, "CommF_ missing"
 end
 
-function Helpers.FireCommE(...)
-    local ce = Helpers.GetCommE()
+function H.CommE(...)
+    local ce = H.GetCommE()
     if ce and ce:IsA("RemoteEvent") then
         return pcall(ce.FireServer, ce, ...)
     end
     return false
 end
 
-function Helpers.GetChar()
+function H.GetChar()
     local char = LocalPlayer.Character
     if not char then return nil, nil, nil end
-    local hrp = char:FindFirstChild("HumanoidRootPart")
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    return char, hrp, hum
+    return char, char:FindFirstChild("HumanoidRootPart"), char:FindFirstChildOfClass("Humanoid")
 end
 
-function Helpers.GetDataValue(name, fallback)
+function H.GetData(name, fallback)
     local data = LocalPlayer:FindFirstChild("Data")
-    local valObj = data and data:FindFirstChild(name)
-    if valObj then return valObj.Value end
-    return fallback
+    local v = data and data:FindFirstChild(name)
+    return v and v.Value or fallback
 end
 
-function Helpers.FormatNum(n)
+function H.Fmt(n)
     n = tonumber(n) or 0
     if n >= 1e9 then return string.format("%.2fB", n / 1e9)
     elseif n >= 1e6 then return string.format("%.2fM", n / 1e6)
@@ -188,15 +252,15 @@ function Helpers.FormatNum(n)
     return tostring(math.floor(n))
 end
 
-function Helpers.StopTween()
+function H.StopTween()
     if State.ActiveTween then
         pcall(function() State.ActiveTween:Cancel() end)
         State.ActiveTween = nil
     end
 end
 
-function Helpers.TweenTo(targetCF)
-    local _, hrp = Helpers.GetChar()
+function H.TweenTo(targetCF)
+    local _, hrp = H.GetChar()
     if not hrp or typeof(targetCF) ~= "CFrame" then return end
     local dist = (hrp.Position - targetCF.Position).Magnitude
     if dist < 12 then
@@ -205,36 +269,26 @@ function Helpers.TweenTo(targetCF)
     end
     local speed = math.clamp(Config.TweenSpeed, 120, 400)
     local dur = math.max(0.06, dist / speed)
-    Helpers.StopTween()
+    H.StopTween()
     local tw = TweenService:Create(hrp, TweenInfo.new(dur, Enum.EasingStyle.Linear), { CFrame = targetCF })
     State.ActiveTween = tw
     tw:Play()
     return tw, dur
 end
 
-function Helpers.EquipByCategory(cat)
-    local char, _, hum = Helpers.GetChar()
+function H.EquipCat(cat)
+    local char, _, hum = H.GetChar()
     local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
     if not char or not hum or not bp then return nil end
-
-    local wantTooltip = cat
-    if cat == "Melee" then wantTooltip = "Melee"
-    elseif cat == "Sword" then wantTooltip = "Sword"
-    elseif cat == "Gun" then wantTooltip = "Gun"
-    elseif cat == "Blox Fruit" then wantTooltip = "Blox Fruit" end
-
     for _, t in ipairs(char:GetChildren()) do
-        if t:IsA("Tool") and t.ToolTip == wantTooltip then
-            return t
-        end
+        if t:IsA("Tool") and t.ToolTip == cat then return t end
     end
     for _, t in ipairs(bp:GetChildren()) do
-        if t:IsA("Tool") and t.ToolTip == wantTooltip then
+        if t:IsA("Tool") and t.ToolTip == cat then
             pcall(function() hum:EquipTool(t) end)
             return t
         end
     end
-    -- Fallback: equip first tool with a ToolTip
     for _, t in ipairs(bp:GetChildren()) do
         if t:IsA("Tool") and t.ToolTip ~= "" then
             pcall(function() hum:EquipTool(t) end)
@@ -244,40 +298,48 @@ function Helpers.EquipByCategory(cat)
     return char:FindFirstChildOfClass("Tool")
 end
 
-function Helpers.EnableBuso()
-    local char = LocalPlayer.Character
-    if char and not char:FindFirstChild("HasBuso") then
-        Helpers.InvokeCommF("Buso")
-    end
+function H.SendSkillKey(key)
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(true, key, false, game)
+        task.wait(0.03)
+        VirtualInputManager:SendKeyEvent(false, key, false, game)
+    end)
 end
 
-function Helpers.FastAttackNearest()
+function H.UseMasterySkills()
+    if Config.MasteryUseZ then H.SendSkillKey(Enum.KeyCode.Z) end
+    if Config.MasteryUseX then H.SendSkillKey(Enum.KeyCode.X) end
+    if Config.MasteryUseC then H.SendSkillKey(Enum.KeyCode.C) end
+    if Config.MasteryUseV then H.SendSkillKey(Enum.KeyCode.V) end
+    if Config.MasteryUseF then H.SendSkillKey(Enum.KeyCode.F) end
+end
+
+function H.FastAttack()
+    local delay = Config.AttackDelay
+    if Config.FastAttackMode == "Super Fast" then delay = math.min(delay, 0.04)
+    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.16) end
     local now = os.clock()
-    if now - State.LastAttack < Config.AttackDelay then return end
+    if now - State.LastAttack < delay then return end
     State.LastAttack = now
 
-    local char, hrp = Helpers.GetChar()
+    local char, hrp = H.GetChar()
     if not char or not hrp then return end
-
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not enemiesFolder then return end
+    local enemies = Workspace:FindFirstChild("Enemies")
+    if not enemies then return end
 
     local targets = {}
-    for _, mob in ipairs(enemiesFolder:GetChildren()) do
+    for _, mob in ipairs(enemies:GetChildren()) do
         local mHrp = mob:FindFirstChild("HumanoidRootPart")
         local mHum = mob:FindFirstChildOfClass("Humanoid")
-        if mHrp and mHum and mHum.Health > 0 then
-            if (mHrp.Position - hrp.Position).Magnitude <= Config.AttackRange then
-                table.insert(targets, { mob, mHrp })
-            end
+        if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= Config.AttackRange then
+            table.insert(targets, { mob, mHrp })
         end
     end
     if #targets == 0 then return end
 
-    local netFolder = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
-    local regAtk = netFolder and netFolder:FindFirstChild("RE/RegisterAttack")
-    local regHit = netFolder and netFolder:FindFirstChild("RE/RegisterHit")
-
+    local net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+    local regAtk = net and net:FindFirstChild("RE/RegisterAttack")
+    local regHit = net and net:FindFirstChild("RE/RegisterHit")
     if regAtk and regHit then
         pcall(function()
             regAtk:FireServer(0)
@@ -291,107 +353,120 @@ function Helpers.FastAttackNearest()
     end
 end
 
-function Helpers.BringEnemiesNear(anchorPos, targetName)
+function H.BringMobs(anchorPos, targetName)
     if not Config.BringMobs then return end
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not enemiesFolder then return end
-    for _, mob in ipairs(enemiesFolder:GetChildren()) do
-        if (not targetName or mob.Name == targetName) then
+    local enemies = Workspace:FindFirstChild("Enemies")
+    if not enemies then return end
+    for _, mob in ipairs(enemies:GetChildren()) do
+        if not targetName or mob.Name == targetName then
             local mHrp = mob:FindFirstChild("HumanoidRootPart")
             local mHum = mob:FindFirstChildOfClass("Humanoid")
-            if mHrp and mHum and mHum.Health > 0 then
-                if (mHrp.Position - anchorPos).Magnitude <= Config.BringRadius then
-                    pcall(function()
-                        mHrp.CFrame = CFrame.new(anchorPos)
-                        mHrp.CanCollide = false
-                        mHrp.Size = Vector3.new(12, 12, 12)
-                        mHum.WalkSpeed = 0
-                        mHum.JumpPower = 0
-                    end)
-                end
+            if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - anchorPos).Magnitude <= Config.BringRadius then
+                pcall(function()
+                    mHrp.CFrame = CFrame.new(anchorPos)
+                    mHrp.CanCollide = false
+                    mHrp.Size = Vector3.new(12, 12, 12)
+                    mHum.WalkSpeed = 0
+                    mHum.JumpPower = 0
+                end)
             end
         end
     end
 end
 
--- Quest Progression Data (Sea 1 / Sea 2 / Sea 3 core progression)
+function H.HasQuest()
+    local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    local main = pg and pg:FindFirstChild("Main")
+    local q = main and main:FindFirstChild("Quest")
+    return q and q.Visible == true
+end
+
+function H.ServerHop(lowPlayer)
+    task.spawn(function()
+        local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=50",
+            game.PlaceId, lowPlayer and "Asc" or "Desc")
+        local ok, raw = pcall(game.HttpGet, game, url)
+        if not ok then return end
+        local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, raw)
+        if not okJ or not parsed or not parsed.data then return end
+        for _, srv in ipairs(parsed.data) do
+            if srv.id ~= game.JobId and srv.playing < srv.maxPlayers then
+                pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, srv.id, LocalPlayer)
+                break
+            end
+        end
+    end)
+end
+
+-- Quest Progression Data (Sea 1 / Sea 2 / Sea 3)
 local QUEST_TABLE = {
-    -- Sea 1
-    { Min = 1,    Max = 9,    Mob = "Bandit",                  Quest = "BanditQuest1",     Idx = 1, QPos = Vector3.new(1059, 17, 1545),    MPos = Vector3.new(1145, 17, 1634) },
-    { Min = 10,   Max = 14,   Mob = "Monkey",                  Quest = "JungleQuest",      Idx = 1, QPos = Vector3.new(-1598, 37, 153),    MPos = Vector3.new(-1443, 61, 11) },
-    { Min = 15,   Max = 29,   Mob = "Gorilla",                 Quest = "JungleQuest",      Idx = 2, QPos = Vector3.new(-1598, 37, 153),    MPos = Vector3.new(-1248, 8, -456) },
-    { Min = 30,   Max = 39,   Mob = "Pirate",                  Quest = "BuggyQuest1",      Idx = 1, QPos = Vector3.new(-1141, 5, 3831),    MPos = Vector3.new(-1103, 14, 3896) },
-    { Min = 40,   Max = 59,   Mob = "Brute",                   Quest = "BuggyQuest1",      Idx = 2, QPos = Vector3.new(-1141, 5, 3831),    MPos = Vector3.new(-1140, 15, 4319) },
-    { Min = 60,   Max = 74,   Mob = "Desert Bandit",           Quest = "DesertQuest",      Idx = 1, QPos = Vector3.new(894, 6, 4392),      MPos = Vector3.new(924, 6, 4481) },
-    { Min = 75,   Max = 89,   Mob = "Desert Officer",          Quest = "DesertQuest",      Idx = 2, QPos = Vector3.new(894, 6, 4392),      MPos = Vector3.new(1608, 9, 4371) },
-    { Min = 90,   Max = 99,   Mob = "Snow Bandit",             Quest = "SnowQuest",        Idx = 1, QPos = Vector3.new(1389, 88, -1298),   MPos = Vector3.new(1354, 87, -1394) },
-    { Min = 100,  Max = 119,  Mob = "Snowman",                 Quest = "SnowQuest",        Idx = 2, QPos = Vector3.new(1389, 88, -1298),   MPos = Vector3.new(1201, 144, -1550) },
-    { Min = 120,  Max = 149,  Mob = "Chief Petty Officer",     Quest = "MarineQuest2",     Idx = 1, QPos = Vector3.new(-5039, 27, 4324),   MPos = Vector3.new(-4881, 22, 4273) },
-    { Min = 150,  Max = 174,  Mob = "Sky Bandit",              Quest = "SkyQuest",         Idx = 1, QPos = Vector3.new(-4839, 717, -2619), MPos = Vector3.new(-4953, 295, -2899) },
-    { Min = 175,  Max = 189,  Mob = "Dark Master",             Quest = "SkyQuest",         Idx = 2, QPos = Vector3.new(-4839, 717, -2619), MPos = Vector3.new(-5259, 391, -2229) },
-    { Min = 190,  Max = 209,  Mob = "Prisoner",                Quest = "PrisonerQuest",    Idx = 1, QPos = Vector3.new(5308, 1, 475),      MPos = Vector3.new(5098, 0, 474) },
-    { Min = 210,  Max = 249,  Mob = "Dangerous Prisoner",      Quest = "PrisonerQuest",    Idx = 2, QPos = Vector3.new(5308, 1, 475),      MPos = Vector3.new(5654, 15, 866) },
-    { Min = 250,  Max = 274,  Mob = "Toga Warrior",            Quest = "ColosseumQuest",   Idx = 1, QPos = Vector3.new(-1580, 7, -2986),   MPos = Vector3.new(-1820, 51, -2740) },
-    { Min = 275,  Max = 299,  Mob = "Gladiator",               Quest = "ColosseumQuest",   Idx = 2, QPos = Vector3.new(-1580, 7, -2986),   MPos = Vector3.new(-1292, 56, -3339) },
-    { Min = 300,  Max = 324,  Mob = "Military Soldier",        Quest = "MagmaQuest",       Idx = 1, QPos = Vector3.new(-5313, 10, 8515),   MPos = Vector3.new(-5411, 11, 8454) },
-    { Min = 325,  Max = 374,  Mob = "Military Spy",            Quest = "MagmaQuest",       Idx = 2, QPos = Vector3.new(-5313, 10, 8515),   MPos = Vector3.new(-5802, 86, 8828) },
-    { Min = 375,  Max = 399,  Mob = "Fishman Warrior",         Quest = "FishmanQuest",     Idx = 1, QPos = Vector3.new(61122, 18, 1569),   MPos = Vector3.new(60878, 18, 1543) },
-    { Min = 400,  Max = 449,  Mob = "Fishman Commando",        Quest = "FishmanQuest",     Idx = 2, QPos = Vector3.new(61122, 18, 1569),   MPos = Vector3.new(61922, 18, 1493) },
-    { Min = 450,  Max = 474,  Mob = "God's Guard",             Quest = "SkyExp1Quest",     Idx = 1, QPos = Vector3.new(-4721, 843, -1949), MPos = Vector3.new(-4710, 845, -1927) },
-    { Min = 475,  Max = 524,  Mob = "Shanda",                  Quest = "SkyExp1Quest",     Idx = 2, QPos = Vector3.new(-7859, 5544, -381), MPos = Vector3.new(-7678, 5566, -497) },
-    { Min = 525,  Max = 549,  Mob = "Royal Squad",             Quest = "SkyExp2Quest",     Idx = 1, QPos = Vector3.new(-7906, 5634, -1411), MPos = Vector3.new(-7624, 5637, -1465) },
-    { Min = 550,  Max = 624,  Mob = "Royal Soldier",           Quest = "SkyExp2Quest",     Idx = 2, QPos = Vector3.new(-7906, 5634, -1411), MPos = Vector3.new(-7836, 5645, -1790) },
-    { Min = 625,  Max = 699,  Mob = "Galley Pirate",           Quest = "FountainQuest",    Idx = 1, QPos = Vector3.new(5259, 37, 4050),    MPos = Vector3.new(5551, 78, 3930) },
-    -- Sea 2
-    { Min = 700,  Max = 724,  Mob = "Raider",                  Quest = "Area1Quest",       Idx = 1, QPos = Vector3.new(-429, 71, 1836),    MPos = Vector3.new(-728, 52, 2345) },
-    { Min = 725,  Max = 774,  Mob = "Mercenary",               Quest = "Area1Quest",       Idx = 2, QPos = Vector3.new(-429, 71, 1836),    MPos = Vector3.new(-1004, 80, 1496) },
-    { Min = 775,  Max = 799,  Mob = "Swan Pirate",             Quest = "Area2Quest",       Idx = 1, QPos = Vector3.new(638, 73, 918),      MPos = Vector3.new(1068, 137, 1322) },
-    { Min = 800,  Max = 874,  Mob = "Factory Staff",           Quest = "Area2Quest",       Idx = 2, QPos = Vector3.new(632, 73, 918),      MPos = Vector3.new(73, 81, -27) },
-    { Min = 875,  Max = 899,  Mob = "Marine Lieutenant",       Quest = "MarineQuest3",     Idx = 1, QPos = Vector3.new(-2440, 73, -3216),  MPos = Vector3.new(-2821, 75, -3070) },
-    { Min = 900,  Max = 949,  Mob = "Marine Captain",          Quest = "MarineQuest3",     Idx = 2, QPos = Vector3.new(-2440, 73, -3216),  MPos = Vector3.new(-1861, 80, -3254) },
-    { Min = 950,  Max = 999,  Mob = "Zombie",                  Quest = "ZombieQuest",      Idx = 1, QPos = Vector3.new(-5497, 47, -795),   MPos = Vector3.new(-5657, 78, -928) },
-    { Min = 1000, Max = 1099, Mob = "Snow Trooper",            Quest = "SnowMountainQuest",Idx = 1, QPos = Vector3.new(609, 401, -5372),   MPos = Vector3.new(549, 427, -5563) },
-    { Min = 1100, Max = 1174, Mob = "Lab Subordinate",         Quest = "IceSideQuest",     Idx = 1, QPos = Vector3.new(-6064, 15, -4902),  MPos = Vector3.new(-5707, 15, -4513) },
-    { Min = 1175, Max = 1249, Mob = "Magma Ninja",             Quest = "FireSideQuest",    Idx = 1, QPos = Vector3.new(-5428, 15, -5299),  MPos = Vector3.new(-5449, 76, -5808) },
-    { Min = 1250, Max = 1324, Mob = "Ship Deckhand",           Quest = "ShipQuest1",       Idx = 1, QPos = Vector3.new(1037, 125, 32911),  MPos = Vector3.new(1212, 150, 33059) },
-    { Min = 1325, Max = 1424, Mob = "Arctic Warrior",          Quest = "FrostQuest",       Idx = 1, QPos = Vector3.new(5667, 26, -6486),   MPos = Vector3.new(5966, 62, -6179) },
-    { Min = 1425, Max = 1499, Mob = "Sea Soldier",             Quest = "ForgottenQuest",   Idx = 1, QPos = Vector3.new(-3054, 240, -10142),MPos = Vector3.new(-3028, 65, -9775) },
-    -- Sea 3
-    { Min = 1500, Max = 1574, Mob = "Pirate Millionaire",      Quest = "PiratePortQuest",  Idx = 1, QPos = Vector3.new(-450, 107, 5950),   MPos = Vector3.new(-245, 47, 5584) },
-    { Min = 1575, Max = 1699, Mob = "Dragon Crew Warrior",     Quest = "DragonCrewQuest",  Idx = 1, QPos = Vector3.new(6750, 127, -712),   MPos = Vector3.new(6709, 52, -1139) },
-    { Min = 1700, Max = 1774, Mob = "Marine Commodore",        Quest = "MarineTreeIsland", Idx = 1, QPos = Vector3.new(2180, 28, -6740),   MPos = Vector3.new(2286, 73, -7157) },
-    { Min = 1775, Max = 1899, Mob = "Forest Pirate",           Quest = "DeepForestIsland", Idx = 1, QPos = Vector3.new(-13234, 332, -7625),MPos = Vector3.new(-13274, 332, -7769) },
-    { Min = 1900, Max = 2074, Mob = "Reborn Skeleton",         Quest = "HauntedQuest1",    Idx = 1, QPos = Vector3.new(-9479, 142, 5566),  MPos = Vector3.new(-8763, 165, 6159) },
-    { Min = 2075, Max = 2199, Mob = "Peanut Scout",            Quest = "NutsIslandQuest",  Idx = 1, QPos = Vector3.new(-2104, 38, -10194), MPos = Vector3.new(-2143, 47, -10029) },
-    { Min = 2200, Max = 2299, Mob = "Cookie Crafter",          Quest = "CakeQuest1",       Idx = 1, QPos = Vector3.new(-2021, 37, -12028), MPos = Vector3.new(-2374, 37, -12125) },
-    { Min = 2300, Max = 2449, Mob = "Cocoa Warrior",           Quest = "ChocQuest1",       Idx = 1, QPos = Vector3.new(233, 29, -12201),   MPos = Vector3.new(-21, 80, -12352) },
-    { Min = 2450, Max = 2600, Mob = "Isle Outlaw",             Quest = "TikiQuest1",       Idx = 1, QPos = Vector3.new(-16547, 61, -173),  MPos = Vector3.new(-16442, 116, -264) },
+    { Min = 1,    Max = 9,    Mob = "Bandit",              Quest = "BanditQuest1",     Idx = 1, QPos = Vector3.new(1059, 17, 1545),    MPos = Vector3.new(1145, 17, 1634) },
+    { Min = 10,   Max = 14,   Mob = "Monkey",              Quest = "JungleQuest",      Idx = 1, QPos = Vector3.new(-1598, 37, 153),    MPos = Vector3.new(-1443, 61, 11) },
+    { Min = 15,   Max = 29,   Mob = "Gorilla",             Quest = "JungleQuest",      Idx = 2, QPos = Vector3.new(-1598, 37, 153),    MPos = Vector3.new(-1248, 8, -456) },
+    { Min = 30,   Max = 39,   Mob = "Pirate",              Quest = "BuggyQuest1",      Idx = 1, QPos = Vector3.new(-1141, 5, 3831),    MPos = Vector3.new(-1103, 14, 3896) },
+    { Min = 40,   Max = 59,   Mob = "Brute",               Quest = "BuggyQuest1",      Idx = 2, QPos = Vector3.new(-1141, 5, 3831),    MPos = Vector3.new(-1140, 15, 4319) },
+    { Min = 60,   Max = 74,   Mob = "Desert Bandit",       Quest = "DesertQuest",      Idx = 1, QPos = Vector3.new(894, 6, 4392),      MPos = Vector3.new(924, 6, 4481) },
+    { Min = 75,   Max = 89,   Mob = "Desert Officer",      Quest = "DesertQuest",      Idx = 2, QPos = Vector3.new(894, 6, 4392),      MPos = Vector3.new(1608, 9, 4371) },
+    { Min = 90,   Max = 99,   Mob = "Snow Bandit",         Quest = "SnowQuest",        Idx = 1, QPos = Vector3.new(1389, 88, -1298),   MPos = Vector3.new(1354, 87, -1394) },
+    { Min = 100,  Max = 119,  Mob = "Snowman",             Quest = "SnowQuest",        Idx = 2, QPos = Vector3.new(1389, 88, -1298),   MPos = Vector3.new(1201, 144, -1550) },
+    { Min = 120,  Max = 149,  Mob = "Chief Petty Officer", Quest = "MarineQuest2",     Idx = 1, QPos = Vector3.new(-5039, 27, 4324),   MPos = Vector3.new(-4881, 22, 4273) },
+    { Min = 150,  Max = 174,  Mob = "Sky Bandit",          Quest = "SkyQuest",         Idx = 1, QPos = Vector3.new(-4839, 717, -2619), MPos = Vector3.new(-4953, 295, -2899) },
+    { Min = 175,  Max = 189,  Mob = "Dark Master",         Quest = "SkyQuest",         Idx = 2, QPos = Vector3.new(-4839, 717, -2619), MPos = Vector3.new(-5259, 391, -2229) },
+    { Min = 190,  Max = 209,  Mob = "Prisoner",            Quest = "PrisonerQuest",    Idx = 1, QPos = Vector3.new(5308, 1, 475),      MPos = Vector3.new(5098, 0, 474) },
+    { Min = 210,  Max = 249,  Mob = "Dangerous Prisoner",  Quest = "PrisonerQuest",    Idx = 2, QPos = Vector3.new(5308, 1, 475),      MPos = Vector3.new(5654, 15, 866) },
+    { Min = 250,  Max = 274,  Mob = "Toga Warrior",        Quest = "ColosseumQuest",   Idx = 1, QPos = Vector3.new(-1580, 7, -2986),   MPos = Vector3.new(-1820, 51, -2740) },
+    { Min = 275,  Max = 299,  Mob = "Gladiator",           Quest = "ColosseumQuest",   Idx = 2, QPos = Vector3.new(-1580, 7, -2986),   MPos = Vector3.new(-1292, 56, -3339) },
+    { Min = 300,  Max = 324,  Mob = "Military Soldier",    Quest = "MagmaQuest",       Idx = 1, QPos = Vector3.new(-5313, 10, 8515),   MPos = Vector3.new(-5411, 11, 8454) },
+    { Min = 325,  Max = 374,  Mob = "Military Spy",        Quest = "MagmaQuest",       Idx = 2, QPos = Vector3.new(-5313, 10, 8515),   MPos = Vector3.new(-5802, 86, 8828) },
+    { Min = 375,  Max = 399,  Mob = "Fishman Warrior",     Quest = "FishmanQuest",     Idx = 1, QPos = Vector3.new(61122, 18, 1569),   MPos = Vector3.new(60878, 18, 1543) },
+    { Min = 400,  Max = 449,  Mob = "Fishman Commando",    Quest = "FishmanQuest",     Idx = 2, QPos = Vector3.new(61122, 18, 1569),   MPos = Vector3.new(61922, 18, 1493) },
+    { Min = 450,  Max = 474,  Mob = "God's Guard",         Quest = "SkyExp1Quest",     Idx = 1, QPos = Vector3.new(-4721, 843, -1949), MPos = Vector3.new(-4710, 845, -1927) },
+    { Min = 475,  Max = 524,  Mob = "Shanda",              Quest = "SkyExp1Quest",     Idx = 2, QPos = Vector3.new(-7859, 5544, -381), MPos = Vector3.new(-7678, 5566, -497) },
+    { Min = 525,  Max = 549,  Mob = "Royal Squad",         Quest = "SkyExp2Quest",     Idx = 1, QPos = Vector3.new(-7906, 5634, -1411), MPos = Vector3.new(-7624, 5637, -1465) },
+    { Min = 550,  Max = 624,  Mob = "Royal Soldier",       Quest = "SkyExp2Quest",     Idx = 2, QPos = Vector3.new(-7906, 5634, -1411), MPos = Vector3.new(-7836, 5645, -1790) },
+    { Min = 625,  Max = 699,  Mob = "Galley Pirate",       Quest = "FountainQuest",    Idx = 1, QPos = Vector3.new(5259, 37, 4050),    MPos = Vector3.new(5551, 78, 3930) },
+    { Min = 700,  Max = 724,  Mob = "Raider",              Quest = "Area1Quest",       Idx = 1, QPos = Vector3.new(-429, 71, 1836),    MPos = Vector3.new(-728, 52, 2345) },
+    { Min = 725,  Max = 774,  Mob = "Mercenary",           Quest = "Area1Quest",       Idx = 2, QPos = Vector3.new(-429, 71, 1836),    MPos = Vector3.new(-1004, 80, 1496) },
+    { Min = 775,  Max = 799,  Mob = "Swan Pirate",         Quest = "Area2Quest",       Idx = 1, QPos = Vector3.new(638, 73, 918),      MPos = Vector3.new(1068, 137, 1322) },
+    { Min = 800,  Max = 874,  Mob = "Factory Staff",       Quest = "Area2Quest",       Idx = 2, QPos = Vector3.new(632, 73, 918),      MPos = Vector3.new(73, 81, -27) },
+    { Min = 875,  Max = 899,  Mob = "Marine Lieutenant",   Quest = "MarineQuest3",     Idx = 1, QPos = Vector3.new(-2440, 73, -3216),  MPos = Vector3.new(-2821, 75, -3070) },
+    { Min = 900,  Max = 949,  Mob = "Marine Captain",      Quest = "MarineQuest3",     Idx = 2, QPos = Vector3.new(-2440, 73, -3216),  MPos = Vector3.new(-1861, 80, -3254) },
+    { Min = 950,  Max = 999,  Mob = "Zombie",              Quest = "ZombieQuest",      Idx = 1, QPos = Vector3.new(-5497, 47, -795),   MPos = Vector3.new(-5657, 78, -928) },
+    { Min = 1000, Max = 1099, Mob = "Snow Trooper",        Quest = "SnowMountainQuest",Idx = 1, QPos = Vector3.new(609, 401, -5372),   MPos = Vector3.new(549, 427, -5563) },
+    { Min = 1100, Max = 1174, Mob = "Lab Subordinate",     Quest = "IceSideQuest",     Idx = 1, QPos = Vector3.new(-6064, 15, -4902),  MPos = Vector3.new(-5707, 15, -4513) },
+    { Min = 1175, Max = 1249, Mob = "Magma Ninja",         Quest = "FireSideQuest",    Idx = 1, QPos = Vector3.new(-5428, 15, -5299),  MPos = Vector3.new(-5449, 76, -5808) },
+    { Min = 1250, Max = 1324, Mob = "Ship Deckhand",       Quest = "ShipQuest1",       Idx = 1, QPos = Vector3.new(1037, 125, 32911),  MPos = Vector3.new(1212, 150, 33059) },
+    { Min = 1325, Max = 1424, Mob = "Arctic Warrior",      Quest = "FrostQuest",       Idx = 1, QPos = Vector3.new(5667, 26, -6486),   MPos = Vector3.new(5966, 62, -6179) },
+    { Min = 1425, Max = 1499, Mob = "Sea Soldier",         Quest = "ForgottenQuest",   Idx = 1, QPos = Vector3.new(-3054, 240, -10142),MPos = Vector3.new(-3028, 65, -9775) },
+    { Min = 1500, Max = 1574, Mob = "Pirate Millionaire",  Quest = "PiratePortQuest",  Idx = 1, QPos = Vector3.new(-450, 107, 5950),   MPos = Vector3.new(-245, 47, 5584) },
+    { Min = 1575, Max = 1699, Mob = "Dragon Crew Warrior", Quest = "DragonCrewQuest",  Idx = 1, QPos = Vector3.new(6750, 127, -712),   MPos = Vector3.new(6709, 52, -1139) },
+    { Min = 1700, Max = 1774, Mob = "Marine Commodore",    Quest = "MarineTreeIsland", Idx = 1, QPos = Vector3.new(2180, 28, -6740),   MPos = Vector3.new(2286, 73, -7157) },
+    { Min = 1775, Max = 1899, Mob = "Forest Pirate",       Quest = "DeepForestIsland", Idx = 1, QPos = Vector3.new(-13234, 332, -7625),MPos = Vector3.new(-13274, 332, -7769) },
+    { Min = 1900, Max = 2074, Mob = "Reborn Skeleton",     Quest = "HauntedQuest1",    Idx = 1, QPos = Vector3.new(-9479, 142, 5566),  MPos = Vector3.new(-8763, 165, 6159) },
+    { Min = 2075, Max = 2199, Mob = "Peanut Scout",        Quest = "NutsIslandQuest",  Idx = 1, QPos = Vector3.new(-2104, 38, -10194), MPos = Vector3.new(-2143, 47, -10029) },
+    { Min = 2200, Max = 2299, Mob = "Cookie Crafter",      Quest = "CakeQuest1",       Idx = 1, QPos = Vector3.new(-2021, 37, -12028), MPos = Vector3.new(-2374, 37, -12125) },
+    { Min = 2300, Max = 2449, Mob = "Cocoa Warrior",       Quest = "ChocQuest1",       Idx = 1, QPos = Vector3.new(233, 29, -12201),   MPos = Vector3.new(-21, 80, -12352) },
+    { Min = 2450, Max = 2600, Mob = "Isle Outlaw",         Quest = "TikiQuest1",       Idx = 1, QPos = Vector3.new(-16547, 61, -173),  MPos = Vector3.new(-16442, 116, -264) },
 }
 
-function Helpers.GetQuestForLevel(lvl)
+function H.GetQuest(lvl)
     local best = QUEST_TABLE[1]
     for _, q in ipairs(QUEST_TABLE) do
-        if lvl >= q.Min then
-            best = q
-        end
+        if lvl >= q.Min then best = q end
     end
     return best
 end
 
-function Helpers.HasActiveQuest()
-    local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-    local main = pg and pg:FindFirstChild("Main")
-    local qGui = main and main:FindFirstChild("Quest")
-    return qGui and qGui.Visible == true
-end
+local MOB_NAMES = {}
+for _, q in ipairs(QUEST_TABLE) do table.insert(MOB_NAMES, q.Mob) end
 
 local BOSS_LIST = {
     "The Gorilla King", "Bobby", "Yeti", "Mob Leader", "Vice Admiral", "Warden", "Chief Warden",
     "Swan", "Magma Admiral", "Fishman Lord", "Wysper", "Thunder God", "Cyborg", "Saber Expert",
     "Diamond", "Jeremy", "Fajita", "Don Swan", "Smoke Admiral", "Cursed Captain", "Darkbeard",
-    "Order", "Awakened Ice Admiral", "Tide Keeper",
-    "Stone", "Island Empress", "Kilo Admiral", "Captain Elephant", "Beautiful Pirate",
-    "Cake Queen", "Longma", "rip_indra True Form", "Dough King", "Cake Prince", "Soul Reaper"
+    "Order", "Awakened Ice Admiral", "Tide Keeper", "Stone", "Island Empress", "Kilo Admiral",
+    "Captain Elephant", "Beautiful Pirate", "Cake Queen", "Longma", "rip_indra True Form",
+    "Dough King", "Cake Prince", "Soul Reaper"
 }
 
 local RAID_CHIPS = {
@@ -417,9 +492,8 @@ local PROMO_CODES = {
     "StrawHatMaine", "Sub2OfficialNoobie", "Fudd10", "Bignews", "TheGreatAce"
 }
 
-function Helpers.GetIslandLocations()
-    local list = {}
-    local seen = {}
+function H.GetIslands()
+    local list, seen = {}, {}
     local wo = Workspace:FindFirstChild("_WorldOrigin")
     local locs = wo and wo:FindFirstChild("Locations")
     if locs then
@@ -437,402 +511,386 @@ function Helpers.GetIslandLocations()
     return list
 end
 
--- Build VXNQR UI v2.6 Window
+function H.GetPlayerNames()
+    local t = {}
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if pl ~= LocalPlayer then table.insert(t, pl.Name) end
+    end
+    if #t == 0 then table.insert(t, "None") end
+    return t
+end
+
+-- Build VXNQR UI v2.6 Window (exact API)
 local Window = UILib.CreateWindow({
     Title = "VXNQR HUB",
     SubTitle = "Blox Fruits  |  " .. State.SeaName,
     Theme = Config.UiTheme,
     Opacity = Config.UiOpacity,
     Transparent = true,
+    DeferShow = (type(LoaderCtx) == "table" and LoaderCtx.DeferShow == true),
     ToggleKey = Enum.KeyCode.RightControl,
     Icons = IconsMod,
     RepoBase = REPO_BASE,
     CustomPfp = "assets/vxnqr_pfp.png",
 })
 
--- Tabs
-local FarmTab   = Window:CreateTab({ Name = "Farm",     Icon = "farm",     Category = "MAIN" })
-local CombatTab = Window:CreateTab({ Name = "Combat",   Icon = "zap",      Category = "MAIN" })
-local FruitTab  = Window:CreateTab({ Name = "Fruits",   Icon = "sparkles", Category = "ITEMS & RAIDS" })
-local TravelTab = Window:CreateTab({ Name = "Travel",   Icon = "compass",  Category = "WORLD" })
-local VisualTab = Window:CreateTab({ Name = "Visuals",  Icon = "eye",      Category = "WORLD" })
-local ConfigTab = Window:CreateTab({ Name = "Settings", Icon = "settings", Category = "SYSTEM" })
+local FarmTab   = Window:Tab({ Name = "Farm",       Icon = "farm",     Category = "MAIN" })
+local MastTab   = Window:Tab({ Name = "Mastery",    Icon = "sparkles", Category = "MAIN" })
+local CombatTab = Window:Tab({ Name = "Combat",     Icon = "zap",      Category = "COMBAT & PVP" })
+local StatTab   = Window:Tab({ Name = "Stats",      Icon = "user",     Category = "COMBAT & PVP" })
+local SeaTab    = Window:Tab({ Name = "Sea Events", Icon = "compass",  Category = "WORLD" })
+local FruitTab  = Window:Tab({ Name = "Fruits",     Icon = "sparkles", Category = "ITEMS & RAIDS" })
+local RaidTab   = Window:Tab({ Name = "Raids",      Icon = "zap",      Category = "ITEMS & RAIDS" })
+local ShopTab   = Window:Tab({ Name = "Shop & TP",  Icon = "compass",  Category = "WORLD" })
+local VisualTab = Window:Tab({ Name = "Visuals",    Icon = "eye",      Category = "SYSTEM" })
+local SetTab    = Window:Tab({ Name = "Settings",   Icon = "settings", Category = "SYSTEM" })
 
 -- ========================
--- TAB 1: FARM (KPI + AUTO)
+-- TAB 1: FARM
 -- ========================
-local kpiLevel = FarmTab:AddStatCard({ Title = "Level", Value = "1", Subtext = State.SeaName, Color = "Accent" })
-local kpiBeli  = FarmTab:AddStatCard({ Title = "Beli", Value = "$0", Subtext = "Cash balance", Color = "Success" })
-local kpiFrags = FarmTab:AddStatCard({ Title = "Fragments", Value = "0", Subtext = "Raid currency", Color = "Warning" })
-local kpiState = FarmTab:AddStatCard({ Title = "Status", Value = "Idle", Subtext = "Ready", Color = "Default" })
-
-local FarmSec = FarmTab:CreateSection({ Name = "Auto Farm Level & Mobs", Column = "Left" })
-FarmSec:AddToggle({
-    Name = "Auto Farm Level",
-    Description = "Accepts level quest, tweens safely, brings mobs & fast attacks",
-    Default = false,
-    Callback = function(v)
-        Config.AutoFarmLevel = v
-        if not v then Helpers.StopTween() end
-    end,
-})
-FarmSec:AddToggle({
-    Name = "Auto Farm Nearest Mob",
-    Default = false,
-    Callback = function(v)
-        Config.AutoFarmNearest = v
-        if not v then Helpers.StopTween() end
-    end,
-})
-FarmSec:AddDropdown({
-    Name = "Select Weapon",
-    Values = { "Melee", "Sword", "Blox Fruit", "Gun" },
-    Default = "Melee",
-    Callback = function(v) Config.WeaponCategory = v end,
-})
-FarmSec:AddToggle({
-    Name = "Auto Farm Selected Boss",
-    Default = false,
-    Callback = function(v)
-        Config.AutoFarmBoss = v
-        if not v then Helpers.StopTween() end
-    end,
-})
-FarmSec:AddDropdown({
-    Name = "Boss Target",
-    Values = BOSS_LIST,
-    Default = Config.SelectedBoss,
-    Callback = function(v) Config.SelectedBoss = v end,
+local kpi = FarmTab:Stats({
+    { Key = "Level",  Label = "Level",     Value = "1",     Sub = State.SeaName, Color = "Accent" },
+    { Key = "Beli",   Label = "Beli",      Value = "$0",    Sub = "Cash",        Color = "Success" },
+    { Key = "Frags",  Label = "Fragments", Value = "0",     Sub = "Raid currency", Color = "Warning" },
+    { Key = "Status", Label = "Status",    Value = "Idle",  Sub = "Ready",       Color = "Default" },
 })
 
-local MasterySec = FarmTab:CreateSection({ Name = "Mastery & Chests", Column = "Right" })
-MasterySec:AddToggle({
-    Name = "Auto Farm Mastery",
-    Description = "Weakens mobs with Melee, finishes with Fruit/Gun/Sword",
-    Default = false,
-    Callback = function(v) Config.AutoMastery = v end,
-})
-MasterySec:AddDropdown({
-    Name = "Mastery Weapon",
-    Values = { "Blox Fruit", "Gun", "Sword" },
-    Default = "Blox Fruit",
-    Callback = function(v) Config.MasteryMethod = v end,
-})
-MasterySec:AddSlider({
-    Name = "Kill Threshold (%)",
-    Min = 10, Max = 60, Step = 5, Default = 25, Suffix = "%",
-    Callback = function(v) Config.MasteryHpPct = v end,
-})
-MasterySec:AddToggle({
-    Name = "Auto Collect Chests",
-    Default = false,
-    Callback = function(v)
-        Config.AutoChests = v
-        if not v then Helpers.StopTween() end
-    end,
-})
-MasterySec:AddToggle({
-    Name = "Stop Chest Farm on Rare Drop",
-    Description = "Pauses on God's Chalice or Fist of Darkness",
-    Default = true,
-    Callback = function(v) Config.StopOnRareItem = v end,
-})
+local fL, fR = FarmTab:Columns(2)
+local sFarmMain = fL:Section({ Title = "Level & Mob Farming" })
+sFarmMain:Toggle({ Title = "Auto Farm Level", Desc = "Quest + magnet + fast attack", Value = false, Callback = function(v) Config.AutoFarmLevel = v if not v then H.StopTween() end end })
+sFarmMain:Toggle({ Title = "Auto Farm Nearest Mob", Value = false, Callback = function(v) Config.AutoFarmNearest = v if not v then H.StopTween() end end })
+sFarmMain:Toggle({ Title = "Auto Farm Selected Mob", Value = false, Callback = function(v) Config.AutoFarmSelectedMob = v if not v then H.StopTween() end end })
+sFarmMain:Dropdown({ Title = "Select Mob", Values = MOB_NAMES, Value = Config.SelectedMob, Callback = function(v) Config.SelectedMob = v end })
+sFarmMain:Segmented({ Title = "Weapon Category", Options = { "Melee", "Sword", "Blox Fruit", "Gun" }, Value = "Melee", Callback = function(v) Config.WeaponCategory = v end })
+sFarmMain:Toggle({ Title = "Auto Farm Selected Boss", Value = false, Callback = function(v) Config.AutoFarmBoss = v if not v then H.StopTween() end end })
+sFarmMain:Dropdown({ Title = "Boss Target", Values = BOSS_LIST, Value = Config.SelectedBoss, Callback = function(v) Config.SelectedBoss = v end })
+sFarmMain:Toggle({ Title = "Auto Farm All Bosses", Value = false, Callback = function(v) Config.AutoFarmAllBosses = v end })
+sFarmMain:Toggle({ Title = "Auto Hop Boss", Value = false, Callback = function(v) Config.AutoHopBoss = v end })
+
+local sFarmSpec = fR:Section({ Title = "Special Farms & Chests" })
+sFarmSpec:Toggle({ Title = "Auto Farm Bones (Haunted)", Value = false, Callback = function(v) Config.AutoFarmBones = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Cake Prince / Dough King", Value = false, Callback = function(v) Config.AutoFarmCakePrince = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Ectoplasm (Cursed Ship)", Value = false, Callback = function(v) Config.AutoFarmEctoplasm = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Factory (Core)", Value = false, Callback = function(v) Config.AutoFarmFactory = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Pirate Raid (Castle)", Value = false, Callback = function(v) Config.AutoFarmPirateRaid = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Elite Hunter", Value = false, Callback = function(v) Config.AutoFarmElite = v end })
+sFarmSpec:Toggle({ Title = "Auto Farm Observation (Ken)", Value = false, Callback = function(v) Config.AutoFarmObservation = v end })
+sFarmSpec:Toggle({ Title = "Auto Collect Chests (Tween)", Value = false, Callback = function(v) Config.AutoChests = v if not v then H.StopTween() end end })
+sFarmSpec:Toggle({ Title = "Auto Chest Hop", Value = false, Callback = function(v) Config.ChestHop = v end })
+sFarmSpec:Toggle({ Title = "Stop on Chalice / Fist of Darkness", Value = true, Callback = function(v) Config.StopOnRareItem = v end })
 
 -- ========================
--- TAB 2: COMBAT & STATS
+-- TAB 2: MASTERY & QUESTS
 -- ========================
-local AtkSec = CombatTab:CreateSection({ Name = "Combat & Buffs", Column = "Left" })
-AtkSec:AddToggle({
-    Name = "Fast Attack (Net)",
-    Default = true,
-    Callback = function(v) Config.FastAttack = v end,
-})
-AtkSec:AddSlider({
-    Name = "Fast Attack Delay",
-    Min = 0.03, Max = 0.30, Step = 0.01, Default = 0.08, Suffix = "s",
-    Callback = function(v) Config.AttackDelay = v end,
-})
-AtkSec:AddToggle({
-    Name = "Bring Mobs (Magnet)",
-    Default = true,
-    Callback = function(v) Config.BringMobs = v end,
-})
-AtkSec:AddSlider({
-    Name = "Bring Radius",
-    Min = 80, Max = 350, Step = 10, Default = 260, Suffix = "m",
-    Callback = function(v) Config.BringRadius = v end,
-})
-AtkSec:AddToggle({
-    Name = "Auto Buso Haki",
-    Default = true,
-    Callback = function(v) Config.AutoBuso = v end,
-})
-AtkSec:AddToggle({
-    Name = "Auto Race V3 / V4 Ability",
-    Default = false,
-    Callback = function(v) Config.AutoRaceAbility = v end,
-})
+local mL, mR = MastTab:Columns(2)
+local sMast = mL:Section({ Title = "Mastery Farm" })
+sMast:Toggle({ Title = "Auto Farm Mastery", Desc = "Weakens with Melee, finishes with selected weapon", Value = false, Callback = function(v) Config.AutoMastery = v end })
+sMast:Segmented({ Title = "Mastery Weapon", Options = { "Blox Fruit", "Gun", "Sword" }, Value = "Blox Fruit", Callback = function(v) Config.MasteryMethod = v end })
+sMast:Slider({ Title = "Kill Threshold (%)", Min = 10, Max = 60, Step = 5, Value = 25, Suffix = "%", Callback = function(v) Config.MasteryHpPct = v end })
+sMast:Toggle({ Title = "Use Skill Z", Value = true, Callback = function(v) Config.MasteryUseZ = v end })
+sMast:Toggle({ Title = "Use Skill X", Value = true, Callback = function(v) Config.MasteryUseX = v end })
+sMast:Toggle({ Title = "Use Skill C", Value = true, Callback = function(v) Config.MasteryUseC = v end })
+sMast:Toggle({ Title = "Use Skill V", Value = false, Callback = function(v) Config.MasteryUseV = v end })
+sMast:Toggle({ Title = "Use Skill F", Value = false, Callback = function(v) Config.MasteryUseF = v end })
 
-local StatSec = CombatTab:CreateSection({ Name = "Auto Stats & Codes", Column = "Right" })
-StatSec:AddToggle({ Name = "Auto Melee", Default = false, Callback = function(v) Config.AutoStatMelee = v end })
-StatSec:AddToggle({ Name = "Auto Defense", Default = false, Callback = function(v) Config.AutoStatDefense = v end })
-StatSec:AddToggle({ Name = "Auto Sword", Default = false, Callback = function(v) Config.AutoStatSword = v end })
-StatSec:AddToggle({ Name = "Auto Gun", Default = false, Callback = function(v) Config.AutoStatGun = v end })
-StatSec:AddToggle({ Name = "Auto Blox Fruit", Default = false, Callback = function(v) Config.AutoStatFruit = v end })
-StatSec:AddSlider({
-    Name = "Points Per Tick",
-    Min = 1, Max = 25, Step = 1, Default = 5,
-    Callback = function(v) Config.StatPointsPerTick = v end,
-})
-StatSec:AddButton({
-    Name = "Redeem All Promo Codes",
-    Description = "Claims 2x EXP & stat reset codes automatically",
-    Callback = function()
-        task.spawn(function()
-            local rem = ReplicatedStorage:FindFirstChild("Remotes")
-            local redeem = rem and rem:FindFirstChild("Redeem")
-            local count = 0
-            for _, code in ipairs(PROMO_CODES) do
-                if redeem and redeem:IsA("RemoteFunction") then
-                    pcall(redeem.InvokeServer, redeem, code)
-                else
-                    Helpers.InvokeCommF("RedeemCode", code)
+local sQuest = mR:Section({ Title = "Auto Progression Quests" })
+sQuest:Toggle({ Title = "Auto Saber Quest (Sea 1)", Value = false, Callback = function(v) Config.AutoSaberQuest = v end })
+sQuest:Toggle({ Title = "Auto Bartilo Quest (Sea 2)", Value = false, Callback = function(v) Config.AutoBartiloQuest = v end })
+sQuest:Toggle({ Title = "Auto Unlock Second Sea", Value = false, Callback = function(v) Config.AutoSecondSea = v end })
+sQuest:Toggle({ Title = "Auto Unlock Third Sea", Value = false, Callback = function(v) Config.AutoThirdSea = v end })
+sQuest:Toggle({ Title = "Auto CDK / Tushita Progress", Value = false, Callback = function(v) Config.AutoCDKQuest = v end })
+sQuest:Toggle({ Title = "Auto Soul Guitar Quest", Value = false, Callback = function(v) Config.AutoSoulGuitar = v end })
+sQuest:Button({ Title = "Abandon Active Quest", Callback = function() H.CommF("AbandonQuest") end })
+sQuest:Button({ Title = "Set Spawn Point Here", Callback = function() H.CommF("SetSpawnPoint") end })
+
+-- ========================
+-- TAB 3: COMBAT & PVP
+-- ========================
+local cL, cR = CombatTab:Columns(2)
+local sAtk = cL:Section({ Title = "Fast Attack & Magnet" })
+sAtk:Toggle({ Title = "Fast Attack (Net)", Value = true, Callback = function(v) Config.FastAttack = v end })
+sAtk:Segmented({ Title = "Attack Speed Mode", Options = { "Super Fast", "Normal", "Safe" }, Value = "Super Fast", Callback = function(v) Config.FastAttackMode = v end })
+sAtk:Slider({ Title = "Attack Delay", Min = 0.03, Max = 0.30, Step = 0.01, Value = 0.06, Suffix = "s", Callback = function(v) Config.AttackDelay = v end })
+sAtk:Slider({ Title = "Attack Range", Min = 25, Max = 100, Step = 5, Value = 60, Suffix = "m", Callback = function(v) Config.AttackRange = v end })
+sAtk:Toggle({ Title = "Bring Mobs (Magnet)", Value = true, Callback = function(v) Config.BringMobs = v end })
+sAtk:Slider({ Title = "Bring Radius", Min = 80, Max = 350, Step = 10, Value = 280, Suffix = "m", Callback = function(v) Config.BringRadius = v end })
+sAtk:Toggle({ Title = "Auto Buso Haki", Value = true, Callback = function(v) Config.AutoBuso = v end })
+sAtk:Toggle({ Title = "Auto Ken (Observation)", Value = false, Callback = function(v) Config.AutoKen = v end })
+sAtk:Toggle({ Title = "Auto Race V3 Ability", Value = false, Callback = function(v) Config.AutoRaceV3 = v end })
+sAtk:Toggle({ Title = "Auto Race V4 Awakening", Value = false, Callback = function(v) Config.AutoRaceV4 = v end })
+
+local sPvp = cR:Section({ Title = "Movement & PvP" })
+sPvp:Toggle({ Title = "WalkSpeed Override", Value = false, Callback = function(v) Config.WalkSpeedEnabled = v end })
+sPvp:Slider({ Title = "WalkSpeed", Min = 16, Max = 200, Step = 2, Value = 60, Callback = function(v) Config.WalkSpeedVal = v end })
+sPvp:Toggle({ Title = "JumpPower Override", Value = false, Callback = function(v) Config.JumpPowerEnabled = v end })
+sPvp:Slider({ Title = "JumpPower", Min = 50, Max = 250, Step = 5, Value = 100, Callback = function(v) Config.JumpPowerVal = v end })
+sPvp:Toggle({ Title = "Infinite Geppo (Air Jump)", Value = false, Callback = function(v) Config.InfGeppo = v end })
+sPvp:Toggle({ Title = "No Dodge Cooldown", Value = false, Callback = function(v) Config.NoDodgeCooldown = v end })
+sPvp:Toggle({ Title = "No Stun / Anti-Knockback", Value = false, Callback = function(v) Config.NoStun = v end })
+local plDropdown = sPvp:Dropdown({ Title = "Target Player", Values = H.GetPlayerNames(), Callback = function(v) Config.TargetPlayer = v end })
+sPvp:Button({ Title = "Refresh Player List", Callback = function() plDropdown:Refresh(H.GetPlayerNames()) end })
+sPvp:Toggle({ Title = "Spectate Target Player", Value = false, Callback = function(v)
+    Config.SpectatePlayer = v
+    if not v then
+        local _, _, hum = H.GetChar()
+        if hum then Workspace.CurrentCamera.CameraSubject = hum end
+    end
+end })
+sPvp:Toggle({ Title = "Auto Kill Target Player", Value = false, Callback = function(v) Config.AutoKillPlayer = v end })
+
+-- ========================
+-- TAB 4: STATS & CODES
+-- ========================
+local stL, stR = StatTab:Columns(2)
+local sStat = stL:Section({ Title = "Auto Stat Allocation" })
+sStat:Toggle({ Title = "Auto Melee", Value = false, Callback = function(v) Config.AutoStatMelee = v end })
+sStat:Toggle({ Title = "Auto Defense", Value = false, Callback = function(v) Config.AutoStatDefense = v end })
+sStat:Toggle({ Title = "Auto Sword", Value = false, Callback = function(v) Config.AutoStatSword = v end })
+sStat:Toggle({ Title = "Auto Gun", Value = false, Callback = function(v) Config.AutoStatGun = v end })
+sStat:Toggle({ Title = "Auto Blox Fruit", Value = false, Callback = function(v) Config.AutoStatFruit = v end })
+sStat:Slider({ Title = "Points Per Tick", Min = 1, Max = 50, Step = 1, Value = 5, Callback = function(v) Config.StatPointsPerTick = v end })
+
+local sCode = stR:Section({ Title = "Promo Codes & Resets" })
+sCode:Button({ Title = "Redeem All 21+ Promo Codes", Callback = function()
+    task.spawn(function()
+        local rem = ReplicatedStorage:FindFirstChild("Remotes")
+        local redeem = rem and rem:FindFirstChild("Redeem")
+        for _, code in ipairs(PROMO_CODES) do
+            if redeem and redeem:IsA("RemoteFunction") then pcall(redeem.InvokeServer, redeem, code)
+            else H.CommF("RedeemCode", code) end
+            task.wait(0.12)
+        end
+        Window:Notify({ Title = "Codes", Content = "Redeemed all " .. #PROMO_CODES .. " promo codes!", Duration = 3 })
+    end)
+end })
+sCode:Input({ Title = "Custom Code", Placeholder = "Enter code...", Callback = function(v) Config.CustomCode = v end })
+sCode:Button({ Title = "Redeem Custom Code", Callback = function()
+    if Config.CustomCode ~= "" then
+        local rem = ReplicatedStorage:FindFirstChild("Remotes")
+        local redeem = rem and rem:FindFirstChild("Redeem")
+        if redeem and redeem:IsA("RemoteFunction") then pcall(redeem.InvokeServer, redeem, Config.CustomCode)
+        else H.CommF("RedeemCode", Config.CustomCode) end
+        Window:Notify({ Title = "Code", Content = "Sent code: " .. Config.CustomCode, Duration = 2.5 })
+    end
+end })
+sCode:Button({ Title = "Stat Refund (2,500 Fragments)", Callback = function() H.CommF("BlackbeardReward", "Refund", "2") end })
+sCode:Button({ Title = "Race Reroll (3,000 Fragments)", Callback = function() H.CommF("BlackbeardReward", "Reroll", "2") end })
+
+-- ========================
+-- TAB 5: SEA EVENTS
+-- ========================
+local seL, seR = SeaTab:Columns(2)
+local sSea = seL:Section({ Title = "Sea Events & Bosses" })
+sSea:Toggle({ Title = "Auto Hunt Sea Beasts", Value = false, Callback = function(v) Config.AutoSeaBeasts = v end })
+sSea:Toggle({ Title = "Auto Hunt Terror Shark", Value = false, Callback = function(v) Config.AutoTerrorShark = v end })
+sSea:Toggle({ Title = "Auto Ship Raid / Piranhas", Value = false, Callback = function(v) Config.AutoShipRaid = v end })
+sSea:Toggle({ Title = "Auto Sail Boat", Value = false, Callback = function(v) Config.AutoSailBoat = v end })
+sSea:Toggle({ Title = "Boat Speed Boost", Value = false, Callback = function(v) Config.BoatSpeedBoost = v end })
+sSea:Slider({ Title = "Boat Speed", Min = 100, Max = 500, Step = 10, Value = 250, Callback = function(v) Config.BoatSpeedVal = v end })
+
+local sMirage = seR:Section({ Title = "Mirage, Kitsune & Moon" })
+sMirage:Toggle({ Title = "Auto Mirage Island (Tween)", Value = false, Callback = function(v) Config.AutoMirageGear = v end })
+sMirage:Toggle({ Title = "Auto Collect Azure Embers", Value = false, Callback = function(v) Config.AutoKitsuneEmber = v end })
+sMirage:Toggle({ Title = "Mirage Island Spawn Alert", Value = true, Callback = function(v) Config.MirageNotify = v end })
+sMirage:Toggle({ Title = "Full Moon Alert", Value = true, Callback = function(v) Config.FullMoonNotify = v end })
+sMirage:Button({ Title = "Tween To Mirage Island", Callback = function()
+    local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
+    local mir = locs and locs:FindFirstChild("Mirage Island")
+    if mir then
+        H.TweenTo((mir:IsA("BasePart") and mir.CFrame or mir:GetPivot()) + Vector3.new(0, 60, 0))
+    else
+        Window:Notify({ Title = "Mirage", Content = "Mirage Island not spawned in this server.", Duration = 3 })
+    end
+end })
+sMirage:Button({ Title = "Tween To Kitsune Island", Callback = function()
+    local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
+    local kit = locs and locs:FindFirstChild("Kitsune Island")
+    if kit then
+        H.TweenTo((kit:IsA("BasePart") and kit.CFrame or kit:GetPivot()) + Vector3.new(0, 40, 0))
+    else
+        Window:Notify({ Title = "Kitsune", Content = "Kitsune Island not spawned.", Duration = 3 })
+    end
+end })
+
+-- ========================
+-- TAB 6: FRUITS
+-- ========================
+local frL, frR = FruitTab:Columns(2)
+local sFruit = frL:Section({ Title = "Devil Fruit Automation" })
+sFruit:Toggle({ Title = "Auto Random Fruit (Gacha)", Value = false, Callback = function(v) Config.AutoRandomFruit = v end })
+sFruit:Button({ Title = "Roll Random Fruit Now", Callback = function()
+    local ok, res = H.CommF("Cousin", "Buy")
+    Window:Notify({ Title = "Gacha", Content = ok and tostring(res or "Rolled!") or "Failed", Duration = 3 })
+end })
+sFruit:Toggle({ Title = "Auto Collect Dropped Fruits", Value = false, Callback = function(v) Config.AutoCollectFruit = v end })
+sFruit:Toggle({ Title = "Auto Store Fruits", Value = false, Callback = function(v) Config.AutoStoreFruit = v end })
+sFruit:Toggle({ Title = "Fruit Spawn Alert", Value = true, Callback = function(v) Config.FruitSpawnAlert = v end })
+
+local sSniper = frR:Section({ Title = "Fruit Sniper & Dealer" })
+sSniper:Dropdown({ Title = "Snipe Fruit Target", Values = FRUIT_LIST, Value = Config.SnipeFruit, Callback = function(v) Config.SnipeFruit = v end })
+sSniper:Toggle({ Title = "Auto Buy Sniped Fruit", Value = false, Callback = function(v) Config.AutoBuyFruit = v end })
+sSniper:Toggle({ Title = "Auto Buy Mirage Fruit", Value = false, Callback = function(v) Config.AutoBuyMirageFruit = v end })
+sSniper:Button({ Title = "Buy Selected Fruit Now", Callback = function()
+    local ok, res = H.CommF("PurchaseRawFruit", Config.SnipeFruit, false)
+    Window:Notify({ Title = "Dealer", Content = ok and tostring(res or "Checked stock") or "Failed", Duration = 3 })
+end })
+sSniper:Button({ Title = "Store All Inventory Fruits", Callback = function()
+    local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
+    local char = LocalPlayer.Character
+    for _, box in ipairs({ bp, char }) do
+        if box then
+            for _, item in ipairs(box:GetChildren()) do
+                if item:IsA("Tool") and string.find(item.Name, "Fruit") then
+                    H.CommF("StoreFruit", item:GetAttribute("OriginalName") or item.Name, item)
                 end
-                count += 1
-                task.wait(0.15)
             end
-            Window:Notify({ Title = "Codes", Content = "Processed " .. count .. " Blox Fruits codes.", Duration = 3 })
-        end)
-    end,
-})
-
--- ========================
--- TAB 3: FRUITS & RAIDS
--- ========================
-local FruitSec = FruitTab:CreateSection({ Name = "Devil Fruits", Column = "Left" })
-FruitSec:AddToggle({
-    Name = "Auto Random Fruit (Gacha)",
-    Default = false,
-    Callback = function(v) Config.AutoRandomFruit = v end,
-})
-FruitSec:AddToggle({
-    Name = "Auto Collect Dropped Fruits",
-    Default = false,
-    Callback = function(v) Config.AutoCollectFruit = v end,
-})
-FruitSec:AddToggle({
-    Name = "Auto Store Fruits",
-    Default = false,
-    Callback = function(v) Config.AutoStoreFruit = v end,
-})
-FruitSec:AddDropdown({
-    Name = "Fruit Sniper Target",
-    Values = FRUIT_LIST,
-    Default = Config.SnipeFruit,
-    Callback = function(v) Config.SnipeFruit = v end,
-})
-FruitSec:AddToggle({
-    Name = "Auto Buy Sniped Fruit",
-    Default = false,
-    Callback = function(v) Config.AutoBuyFruit = v end,
-})
-FruitSec:AddButton({
-    Name = "Buy Random Fruit Now",
-    Callback = function()
-        local ok, res = Helpers.InvokeCommF("Cousin", "Buy")
-        Window:Notify({ Title = "Fruit Gacha", Content = ok and tostring(res or "Rolled!") or "Failed to roll", Duration = 3 })
-    end,
-})
-
-local RaidSec = FruitTab:CreateSection({ Name = "Raids & Awakening", Column = "Right" })
-RaidSec:AddDropdown({
-    Name = "Raid Chip",
-    Values = RAID_CHIPS,
-    Default = "Flame",
-    Callback = function(v) Config.RaidChip = v end,
-})
-RaidSec:AddToggle({
-    Name = "Auto Buy Raid Chip",
-    Default = false,
-    Callback = function(v) Config.AutoBuyChip = v end,
-})
-RaidSec:AddToggle({
-    Name = "Auto Start Raid",
-    Default = false,
-    Callback = function(v) Config.AutoStartRaid = v end,
-})
-RaidSec:AddToggle({
-    Name = "Raid Kill Aura",
-    Default = false,
-    Callback = function(v) Config.RaidKillAura = v end,
-})
-RaidSec:AddToggle({
-    Name = "Auto Next Raid Island",
-    Default = false,
-    Callback = function(v) Config.AutoNextIsland = v end,
-})
-RaidSec:AddToggle({
-    Name = "Auto Awaken Fruit",
-    Default = false,
-    Callback = function(v) Config.AutoAwaken = v end,
-})
-
--- ========================
--- TAB 4: SEA & TRAVEL
--- ========================
-local IslandSec = TravelTab:CreateSection({ Name = "Islands & Sea Travel", Column = "Left" })
-local islandChoices = Helpers.GetIslandLocations()
-local selectedIsland = islandChoices[1]
-IslandSec:AddDropdown({
-    Name = "Select Island",
-    Values = islandChoices,
-    Default = selectedIsland,
-    Callback = function(v) selectedIsland = v end,
-})
-IslandSec:AddButton({
-    Name = "Tween To Selected Island",
-    Callback = function()
-        local wo = Workspace:FindFirstChild("_WorldOrigin")
-        local locs = wo and wo:FindFirstChild("Locations")
-        local target = locs and locs:FindFirstChild(selectedIsland)
-        if target then
-            local cf = target:IsA("BasePart") and target.CFrame or target:GetPivot()
-            Helpers.TweenTo(cf + Vector3.new(0, 12, 0))
-            Window:Notify({ Title = "Travel", Content = "Tweening to " .. selectedIsland, Duration = 2.5 })
         end
-    end,
-})
-IslandSec:AddButton({
-    Name = "Stop Current Tween",
-    Callback = function()
-        Helpers.StopTween()
-        Window:Notify({ Title = "Travel", Content = "Tween stopped", Duration = 2 })
-    end,
-})
-IslandSec:AddButton({ Name = "Teleport First Sea", Callback = function() Helpers.InvokeCommF("TravelMain") end })
-IslandSec:AddButton({ Name = "Teleport Second Sea", Callback = function() Helpers.InvokeCommF("TravelDressrosa") end })
-IslandSec:AddButton({ Name = "Teleport Third Sea", Callback = function() Helpers.InvokeCommF("TravelZou") end })
-
-local ShopSec = TravelTab:CreateSection({ Name = "Abilities & Fighting Styles", Column = "Right" })
-ShopSec:AddButton({ Name = "Buy Geppo (Air Jump)", Callback = function() Helpers.InvokeCommF("BuyHaki", "Geppo") end })
-ShopSec:AddButton({ Name = "Buy Buso Haki", Callback = function() Helpers.InvokeCommF("BuyHaki", "Buso") end })
-ShopSec:AddButton({ Name = "Buy Soru (Flash Step)", Callback = function() Helpers.InvokeCommF("BuyHaki", "Soru") end })
-ShopSec:AddButton({ Name = "Buy Ken Haki (Instinct)", Callback = function() Helpers.InvokeCommF("KenTalk", "Buy") end })
-ShopSec:AddButton({ Name = "Buy Superhuman", Callback = function() Helpers.InvokeCommF("BuySuperhuman") end })
-ShopSec:AddButton({ Name = "Buy Godhuman", Callback = function() Helpers.InvokeCommF("BuyGodhuman") end })
+    end
+end })
 
 -- ========================
--- TAB 5: VISUALS & MISC
+-- TAB 7: RAIDS & V4
 -- ========================
-local EspSec = VisualTab:CreateSection({ Name = "World & Player ESP", Column = "Left" })
-EspSec:AddToggle({ Name = "Devil Fruit ESP", Default = false, Callback = function(v) Config.FruitESP = v end })
-EspSec:AddToggle({ Name = "Chest ESP", Default = false, Callback = function(v) Config.ChestESP = v end })
-EspSec:AddToggle({ Name = "Player ESP", Default = false, Callback = function(v) Config.PlayerESP = v end })
-EspSec:AddToggle({ Name = "Island ESP", Default = false, Callback = function(v) Config.IslandESP = v end })
+local raL, raR = RaidTab:Columns(2)
+local sRaid = raL:Section({ Title = "Dungeon Raids" })
+sRaid:Dropdown({ Title = "Raid Chip", Values = RAID_CHIPS, Value = "Flame", Callback = function(v) Config.RaidChip = v end })
+sRaid:Toggle({ Title = "Auto Buy Raid Chip", Value = false, Callback = function(v) Config.AutoBuyChip = v end })
+sRaid:Button({ Title = "Buy Raid Chip Now", Callback = function() H.CommF("RaidsNpc", "Select", Config.RaidChip) end })
+sRaid:Toggle({ Title = "Auto Start Raid", Value = false, Callback = function(v) Config.AutoStartRaid = v end })
+sRaid:Toggle({ Title = "Raid Kill Aura", Value = false, Callback = function(v) Config.RaidKillAura = v end })
+sRaid:Toggle({ Title = "Auto Next Raid Island", Value = false, Callback = function(v) Config.AutoNextIsland = v end })
+sRaid:Toggle({ Title = "Auto Awaken Fruit", Value = false, Callback = function(v) Config.AutoAwaken = v end })
 
-local MiscSec = VisualTab:CreateSection({ Name = "World & Utility", Column = "Right" })
-MiscSec:AddToggle({
-    Name = "Fullbright",
-    Default = false,
-    Callback = function(v)
-        Config.Fullbright = v
-        if not v then
-            Lighting.Brightness = State.SavedBrightness
-            Lighting.Ambient = State.SavedAmbient
+local sV4 = raR:Section({ Title = "Race V4 & Law Raid" })
+sV4:Toggle({ Title = "Auto Law Raid (Order)", Value = false, Callback = function(v) Config.AutoLawRaid = v end })
+sV4:Toggle({ Title = "Auto Race V4 Trial", Value = false, Callback = function(v) Config.AutoTrialV4 = v end })
+sV4:Button({ Title = "Teleport Temple of Time", Callback = function() H.TweenTo(CFrame.new(28286, 14896, 102)) end })
+sV4:Button({ Title = "Check Race V4 Gear", Callback = function() H.CommF("UpgradeRace", "Check") end })
+
+-- ========================
+-- TAB 8: SHOP & TRAVEL
+-- ========================
+local shL, shR = ShopTab:Columns(2)
+local sTravel = shL:Section({ Title = "Islands & Sea Travel" })
+local islandList = H.GetIslands()
+local selIsland = islandList[1]
+sTravel:Dropdown({ Title = "Select Island", Values = islandList, Value = selIsland, Callback = function(v) selIsland = v end })
+sTravel:Button({ Title = "Tween To Selected Island", Callback = function()
+    local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
+    local t = locs and locs:FindFirstChild(selIsland)
+    if t then H.TweenTo((t:IsA("BasePart") and t.CFrame or t:GetPivot()) + Vector3.new(0, 14, 0)) end
+end })
+sTravel:Button({ Title = "Stop Current Tween", Callback = function() H.StopTween() end })
+sTravel:Button({ Title = "Travel First Sea", Callback = function() H.CommF("TravelMain") end })
+sTravel:Button({ Title = "Travel Second Sea", Callback = function() H.CommF("TravelDressrosa") end })
+sTravel:Button({ Title = "Travel Third Sea", Callback = function() H.CommF("TravelZou") end })
+sTravel:Button({ Title = "Buy Geppo", Callback = function() H.CommF("BuyHaki", "Geppo") end })
+sTravel:Button({ Title = "Buy Buso Haki", Callback = function() H.CommF("BuyHaki", "Buso") end })
+sTravel:Button({ Title = "Buy Soru", Callback = function() H.CommF("BuyHaki", "Soru") end })
+sTravel:Button({ Title = "Buy Ken Haki", Callback = function() H.CommF("KenTalk", "Buy") end })
+
+local sStyles = shR:Section({ Title = "Fighting Styles & Haki Colors" })
+sStyles:Button({ Title = "Buy Black Leg", Callback = function() H.CommF("BuyBlackLeg") end })
+sStyles:Button({ Title = "Buy Electro", Callback = function() H.CommF("BuyElectro") end })
+sStyles:Button({ Title = "Buy Fishman Karate", Callback = function() H.CommF("BuyFishmanKarate") end })
+sStyles:Button({ Title = "Buy Dragon Claw", Callback = function() H.CommF("BlackbeardReward", "DragonClaw", "2") end })
+sStyles:Button({ Title = "Buy Superhuman", Callback = function() H.CommF("BuySuperhuman") end })
+sStyles:Button({ Title = "Buy Death Step", Callback = function() H.CommF("BuyDeathStep") end })
+sStyles:Button({ Title = "Buy Sharkman Karate", Callback = function() H.CommF("BuySharkmanKarate") end })
+sStyles:Button({ Title = "Buy Electric Claw", Callback = function() H.CommF("BuyElectricClaw") end })
+sStyles:Button({ Title = "Buy Dragon Talon", Callback = function() H.CommF("BuyDragonTalon") end })
+sStyles:Button({ Title = "Buy Godhuman", Callback = function() H.CommF("BuyGodhuman") end })
+sStyles:Button({ Title = "Buy Sanguine Art", Callback = function() H.CommF("BuySanguineArt") end })
+
+-- ========================
+-- TAB 9: VISUALS
+-- ========================
+local vL, vR = VisualTab:Columns(2)
+local sEsp = vL:Section({ Title = "World & Entity ESP" })
+sEsp:Toggle({ Title = "Devil Fruit ESP", Value = false, Callback = function(v) Config.FruitESP = v end })
+sEsp:Toggle({ Title = "Chest ESP", Value = false, Callback = function(v) Config.ChestESP = v end })
+sEsp:Toggle({ Title = "Player ESP", Value = false, Callback = function(v) Config.PlayerESP = v end })
+sEsp:Toggle({ Title = "Mob ESP", Value = false, Callback = function(v) Config.MobESP = v end })
+sEsp:Toggle({ Title = "Boss ESP", Value = false, Callback = function(v) Config.BossESP = v end })
+sEsp:Toggle({ Title = "Island ESP", Value = false, Callback = function(v) Config.IslandESP = v end })
+sEsp:Toggle({ Title = "Flower ESP (Race V2)", Value = false, Callback = function(v) Config.FlowerESP = v end })
+sEsp:Toggle({ Title = "Mirage / Kitsune ESP", Value = false, Callback = function(v) Config.MirageESP = v end })
+
+local sWorld = vR:Section({ Title = "World & Performance" })
+sWorld:Toggle({ Title = "Fullbright", Value = false, Callback = function(v)
+    Config.Fullbright = v
+    if not v then Lighting.Brightness = State.SavedBrightness Lighting.Ambient = State.SavedAmbient end
+end })
+sWorld:Toggle({ Title = "Remove Fog", Value = false, Callback = function(v)
+    Config.NoFog = v
+    if not v then Lighting.FogEnd = State.SavedFogEnd end
+end })
+sWorld:Toggle({ Title = "Walk On Water", Value = false, Callback = function(v)
+    Config.WalkOnWater = v
+    local map = Workspace:FindFirstChild("Map")
+    local wb = map and map:FindFirstChild("WaterBase-Plane")
+    if wb and wb:IsA("BasePart") then
+        wb.Size = v and Vector3.new(1000, 112, 1000) or Vector3.new(1000, 80, 1000)
+    end
+end })
+sWorld:Toggle({ Title = "FPS Boost (Low Graphics)", Value = false, Callback = function(v)
+    Config.FpsBoost = v
+    if v then
+        for _, d in ipairs(Workspace:GetDescendants()) do
+            if d:IsA("ParticleEmitter") or d:IsA("Trail") then d.Enabled = false end
         end
-    end,
-})
-MiscSec:AddToggle({
-    Name = "Remove Fog",
-    Default = false,
-    Callback = function(v)
-        Config.NoFog = v
-        if not v then Lighting.FogEnd = State.SavedFogEnd end
-    end,
-})
-MiscSec:AddToggle({
-    Name = "Walk On Water",
-    Default = false,
-    Callback = function(v)
-        Config.WalkOnWater = v
-        local map = Workspace:FindFirstChild("Map")
-        local wb = map and map:FindFirstChild("WaterBase-Plane")
-        if wb and wb:IsA("BasePart") then
-            wb.Size = v and Vector3.new(1000, 112, 1000) or Vector3.new(1000, 80, 1000)
-        end
-    end,
-})
-MiscSec:AddToggle({ Name = "Auto Sea Events", Default = false, Callback = function(v) Config.AutoSeaEvents = v end })
-MiscSec:AddToggle({ Name = "Mirage / Full Moon Alert", Default = true, Callback = function(v) Config.MirageNotify = v end })
-MiscSec:AddToggle({ Name = "Anti-AFK", Default = true, Callback = function(v) Config.AntiAfk = v end })
+    end
+end })
+sWorld:Toggle({ Title = "Anti-AFK", Value = true, Callback = function(v) Config.AntiAfk = v end })
 
 -- ========================
--- TAB 6: SETTINGS
+-- TAB 10: SETTINGS
 -- ========================
-local TuneSec = ConfigTab:CreateSection({ Name = "Farm & Safety Tuning", Column = "Left" })
-TuneSec:AddSlider({
-    Name = "Tween Speed",
-    Min = 150, Max = 380, Step = 10, Default = 290,
-    Callback = function(v) Config.TweenSpeed = v end,
-})
-TuneSec:AddSlider({
-    Name = "Farm Hover Y Offset",
-    Min = 10, Max = 40, Step = 2, Default = 22,
-    Callback = function(v) Config.FarmYOffset = v end,
-})
-TuneSec:AddDropdown({
-    Name = "Join Team",
-    Values = { "Pirates", "Marines" },
-    Default = "Pirates",
-    Callback = function(v)
-        Config.TeamChoice = v
-        Helpers.InvokeCommF("SetTeam", v)
-    end,
-})
+local cfL, cfR = SetTab:Columns(2)
+local sTune = cfL:Section({ Title = "Farm & Server Controls" })
+sTune:Slider({ Title = "Tween Speed", Min = 150, Max = 380, Step = 10, Value = 290, Callback = function(v) Config.TweenSpeed = v end })
+sTune:Slider({ Title = "Farm Hover Y Offset", Min = 10, Max = 40, Step = 2, Value = 22, Callback = function(v) Config.FarmYOffset = v end })
+sTune:Segmented({ Title = "Team", Options = { "Pirates", "Marines" }, Value = "Pirates", Callback = function(v) Config.TeamChoice = v H.CommF("SetTeam", v) end })
+sTune:Button({ Title = "Rejoin Current Server", Callback = function() pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, LocalPlayer) end })
+sTune:Button({ Title = "Server Hop (Normal)", Callback = function() H.ServerHop(false) end })
+sTune:Button({ Title = "Server Hop (Low Players)", Callback = function() H.ServerHop(true) end })
 
-local UiSec = ConfigTab:CreateSection({ Name = "VXNQR Interface", Column = "Right" })
-UiSec:AddDropdown({
-    Name = "Theme",
-    Values = { "Rainbow", "Obsidian", "Graphite", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" },
-    Default = Config.UiTheme,
-    Callback = function(v) Window:SetTheme(v) end,
-})
-UiSec:AddSlider({
-    Name = "Glass Opacity (%)",
-    Min = 40, Max = 100, Step = 2, Default = Config.UiOpacity, Suffix = "%",
-    Callback = function(v) Window:SetOpacity(v) end,
-})
-UiSec:AddButton({
-    Name = "Unload VXNQR HUB",
-    Callback = function() Window:Destroy() end,
-})
+local sUi = cfR:Section({ Title = "VXNQR Interface" })
+sUi:Dropdown({ Title = "Theme", Values = { "Rainbow", "Obsidian", "Graphite", "Tokyo Night", "Nord", "Catppuccin", "Dracula", "Mint", "Jester", "Gruvbox" }, Value = Config.UiTheme, Callback = function(v) Window:SetTheme(v) end })
+sUi:Slider({ Title = "Glass Opacity (%)", Min = 40, Max = 100, Step = 2, Value = Config.UiOpacity, Suffix = "%", Callback = function(v) Window:SetOpacity(v) end })
+sUi:Button({ Title = "Unload VXNQR HUB", Callback = function() Window:Destroy() end })
 
 -- ========================
 -- BACKGROUND LOOPS
 -- ========================
 
--- Noclip & Hover Stabilizer while tweening/farming
+-- Noclip, Movement Overrides, Fullbright, NoFog
 table.insert(State.Connections, RunService.Stepped:Connect(function()
     if not State.Running then return end
-    local isActive = Config.AutoFarmLevel or Config.AutoFarmNearest or Config.AutoFarmBoss
-        or Config.AutoChests or Config.RaidKillAura or Config.AutoNextIsland or State.ActiveTween ~= nil
-    if isActive then
-        local char = LocalPlayer.Character
-        if char then
-            for _, p in ipairs(char:GetDescendants()) do
-                if p:IsA("BasePart") and p.CanCollide then
-                    p.CanCollide = false
-                end
-            end
+    local char, hrp, hum = H.GetChar()
+    local isFarming = Config.AutoFarmLevel or Config.AutoFarmNearest or Config.AutoFarmSelectedMob
+        or Config.AutoFarmBoss or Config.AutoFarmAllBosses or Config.AutoChests
+        or Config.RaidKillAura or Config.AutoNextIsland or Config.AutoFarmBones
+        or Config.AutoFarmCakePrince or State.ActiveTween ~= nil
+
+    if char and isFarming then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+        end
+    end
+    if hum then
+        if Config.WalkSpeedEnabled then hum.WalkSpeed = Config.WalkSpeedVal end
+        if Config.JumpPowerEnabled then hum.JumpPower = Config.JumpPowerVal end
+        if Config.NoStun then
+            pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false) end)
+            pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false) end)
         end
     end
     if Config.Fullbright then
         Lighting.Brightness = 2.5
         Lighting.Ambient = Color3.fromRGB(190, 190, 190)
     end
-    if Config.NoFog then
-        Lighting.FogEnd = 1e6
-    end
+    if Config.NoFog then Lighting.FogEnd = 1e6 end
 end))
 
 -- Anti-AFK
@@ -847,234 +905,238 @@ end))
 
 -- Main Farm Loop
 task.spawn(function()
+    local function engageMob(mob, mobName)
+        local mHrp = mob:FindFirstChild("HumanoidRootPart")
+        local mHum = mob:FindFirstChildOfClass("Humanoid")
+        if not mHrp or not mHum then return end
+        H.TweenTo(CFrame.new(mHrp.Position + Vector3.new(0, Config.FarmYOffset, 0)))
+        H.BringMobs(mHrp.Position, mobName)
+        if Config.AutoMastery and mHum.MaxHealth > 0 and (mHum.Health / mHum.MaxHealth) * 100 <= Config.MasteryHpPct then
+            H.EquipCat(Config.MasteryMethod)
+            H.UseMasterySkills()
+        elseif Config.AutoEquip then
+            H.EquipCat(Config.WeaponCategory)
+        end
+        if Config.FastAttack then H.FastAttack() end
+    end
+
     while State.Running do
         task.wait(0.08)
-        if Config.AutoBuso then Helpers.EnableBuso() end
+        if Config.AutoBuso and LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then
+            H.CommF("Buso")
+        end
 
         if Config.AutoFarmLevel then
-            local lvl = Helpers.GetDataValue("Level", 1)
-            local q = Helpers.GetQuestForLevel(lvl)
-            if not Helpers.HasActiveQuest() then
-                State.StatusText = "Getting Quest: " .. q.Mob
-                Helpers.TweenTo(CFrame.new(q.QPos + Vector3.new(0, 6, 0)))
-                local _, hrp = Helpers.GetChar()
+            local lvl = H.GetData("Level", 1)
+            local q = H.GetQuest(lvl)
+            if not H.HasQuest() then
+                State.StatusText = "Quest: " .. q.Mob
+                H.TweenTo(CFrame.new(q.QPos + Vector3.new(0, 6, 0)))
+                local _, hrp = H.GetChar()
                 if hrp and (hrp.Position - q.QPos).Magnitude < 25 then
-                    Helpers.InvokeCommF("StartQuest", q.Quest, q.Idx)
-                    task.wait(0.25)
+                    H.CommF("StartQuest", q.Quest, q.Idx)
+                    task.wait(0.2)
                 end
             else
-                local enemiesFolder = Workspace:FindFirstChild("Enemies")
-                local foundMob = nil
-                if enemiesFolder then
-                    for _, m in ipairs(enemiesFolder:GetChildren()) do
+                local enemies = Workspace:FindFirstChild("Enemies")
+                local target = nil
+                if enemies then
+                    for _, m in ipairs(enemies:GetChildren()) do
                         local mHum = m:FindFirstChildOfClass("Humanoid")
-                        local mHrp = m:FindFirstChild("HumanoidRootPart")
-                        if m.Name == q.Mob and mHum and mHum.Health > 0 and mHrp then
-                            foundMob = m
+                        if m.Name == q.Mob and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                            target = m
                             break
                         end
                     end
                 end
-                if foundMob then
-                    local mHrp = foundMob:FindFirstChild("HumanoidRootPart")
-                    local mHum = foundMob:FindFirstChildOfClass("Humanoid")
-                    State.StatusText = "Farming: " .. q.Mob
-                    local hoverCF = CFrame.new(mHrp.Position + Vector3.new(0, Config.FarmYOffset, 0))
-                    Helpers.TweenTo(hoverCF)
-                    Helpers.BringEnemiesNear(mHrp.Position, q.Mob)
-                    if Config.AutoMastery and mHum.MaxHealth > 0 and (mHum.Health / mHum.MaxHealth) * 100 <= Config.MasteryHpPct then
-                        Helpers.EquipByCategory(Config.MasteryMethod)
-                        pcall(function()
-                            for _, key in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C }) do
-                                VirtualInputManager:SendKeyEvent(true, key, false, game)
-                                VirtualInputManager:SendKeyEvent(false, key, false, game)
-                            end
-                        end)
-                    else
-                        Helpers.EquipByCategory(Config.WeaponCategory)
-                    end
-                    if Config.FastAttack then Helpers.FastAttackNearest() end
+                if target then
+                    State.StatusText = "Farming " .. q.Mob
+                    engageMob(target, q.Mob)
                 else
-                    State.StatusText = "Waiting Spawn: " .. q.Mob
-                    Helpers.TweenTo(CFrame.new(q.MPos + Vector3.new(0, Config.FarmYOffset, 0)))
+                    State.StatusText = "Waiting " .. q.Mob
+                    H.TweenTo(CFrame.new(q.MPos + Vector3.new(0, Config.FarmYOffset, 0)))
                 end
             end
 
-        elseif Config.AutoFarmBoss then
-            local enemiesFolder = Workspace:FindFirstChild("Enemies")
-            local boss = nil
-            if enemiesFolder then
-                for _, m in ipairs(enemiesFolder:GetChildren()) do
+        elseif Config.AutoFarmSelectedMob then
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local target = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
                     local mHum = m:FindFirstChildOfClass("Humanoid")
-                    if m.Name == Config.SelectedBoss and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
-                        boss = m
+                    if m.Name == Config.SelectedMob and mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        target = m
                         break
                     end
                 end
             end
-            if boss then
-                local bHrp = boss.HumanoidRootPart
-                State.StatusText = "Boss: " .. Config.SelectedBoss
-                Helpers.TweenTo(CFrame.new(bHrp.Position + Vector3.new(0, Config.FarmYOffset, 0)))
-                Helpers.EquipByCategory(Config.WeaponCategory)
-                if Config.FastAttack then Helpers.FastAttackNearest() end
-            else
-                State.StatusText = "Boss Missing: " .. Config.SelectedBoss
+            if target then
+                State.StatusText = "Mob: " .. Config.SelectedMob
+                engageMob(target, Config.SelectedMob)
             end
 
-        elseif Config.AutoFarmNearest then
-            local _, hrp = Helpers.GetChar()
-            local enemiesFolder = Workspace:FindFirstChild("Enemies")
-            local nearest, bestDist = nil, 2500
-            if hrp and enemiesFolder then
-                for _, m in ipairs(enemiesFolder:GetChildren()) do
-                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+        elseif Config.AutoFarmBoss or Config.AutoFarmAllBosses then
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local boss = nil
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
                     local mHum = m:FindFirstChildOfClass("Humanoid")
-                    if mHrp and mHum and mHum.Health > 0 then
-                        local d = (mHrp.Position - hrp.Position).Magnitude
-                        if d < bestDist then
-                            bestDist = d
-                            nearest = m
+                    if mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        if Config.AutoFarmBoss and m.Name == Config.SelectedBoss then
+                            boss = m break
+                        elseif Config.AutoFarmAllBosses and table.find(BOSS_LIST, m.Name) then
+                            boss = m break
                         end
                     end
                 end
             end
+            if boss then
+                State.StatusText = "Boss: " .. boss.Name
+                engageMob(boss, boss.Name)
+            else
+                State.StatusText = "No Boss Spawned"
+                if Config.AutoHopBoss then H.ServerHop(false) task.wait(5) end
+            end
+
+        elseif Config.AutoFarmNearest then
+            local _, hrp = H.GetChar()
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local nearest, bestDist = nil, 2500
+            if hrp and enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if mHrp and mHum and mHum.Health > 0 then
+                        local d = (mHrp.Position - hrp.Position).Magnitude
+                        if d < bestDist then bestDist = d nearest = m end
+                    end
+                end
+            end
             if nearest then
-                local mHrp = nearest.HumanoidRootPart
                 State.StatusText = "Nearest: " .. nearest.Name
-                Helpers.TweenTo(CFrame.new(mHrp.Position + Vector3.new(0, Config.FarmYOffset, 0)))
-                Helpers.BringEnemiesNear(mHrp.Position, nearest.Name)
-                Helpers.EquipByCategory(Config.WeaponCategory)
-                if Config.FastAttack then Helpers.FastAttackNearest() end
+                engageMob(nearest, nearest.Name)
             end
 
         elseif Config.AutoChests then
             local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
             local char = LocalPlayer.Character
-            local hasRare = false
+            local rare = false
             if Config.StopOnRareItem then
                 for _, box in ipairs({ bp, char }) do
                     if box and (box:FindFirstChild("God's Chalice") or box:FindFirstChild("Fist of Darkness")) then
-                        hasRare = true
-                        break
+                        rare = true break
                     end
                 end
             end
-            if hasRare then
+            if rare then
                 Config.AutoChests = false
                 State.StatusText = "Rare Item Found!"
-                Window:Notify({ Title = "Chest Farm Paused", Content = "Rare item detected in inventory!", Duration = 5 })
+                Window:Notify({ Title = "Chest Farm", Content = "Paused for rare drop!", Duration = 5 })
             else
-                local chestFolder = Workspace:FindFirstChild("ChestModels")
-                local _, hrp = Helpers.GetChar()
-                local bestChest, bestDist = nil, math.huge
-                if chestFolder and hrp then
-                    for _, c in ipairs(chestFolder:GetChildren()) do
-                        if c:IsA("Model") or c:IsA("BasePart") then
-                            local pos = c:IsA("BasePart") and c.Position or c:GetPivot().Position
+                local cf = Workspace:FindFirstChild("ChestModels")
+                local _, hrp = H.GetChar()
+                local bestPos, bestD = nil, math.huge
+                if cf and hrp then
+                    for _, c in ipairs(cf:GetChildren()) do
+                        local pos = c:IsA("BasePart") and c.Position or (c:IsA("Model") and c:GetPivot().Position)
+                        if pos then
                             local d = (pos - hrp.Position).Magnitude
-                            if d < bestDist then
-                                bestDist = d
-                                bestChest = pos
-                            end
+                            if d < bestD then bestD = d bestPos = pos end
                         end
                     end
                 end
-                if bestChest then
+                if bestPos then
                     State.StatusText = "Collecting Chests"
-                    Helpers.TweenTo(CFrame.new(bestChest + Vector3.new(0, 3, 0)))
+                    H.TweenTo(CFrame.new(bestPos + Vector3.new(0, 3, 0)))
+                elseif Config.ChestHop then
+                    H.ServerHop(true) task.wait(5)
                 end
             end
 
         elseif Config.RaidKillAura or Config.AutoNextIsland then
-            local enemiesFolder = Workspace:FindFirstChild("Enemies")
-            if Config.RaidKillAura and enemiesFolder then
-                local anyMob = nil
-                for _, m in ipairs(enemiesFolder:GetChildren()) do
-                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+            local enemies = Workspace:FindFirstChild("Enemies")
+            local anyMob = nil
+            if Config.RaidKillAura and enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
                     local mHum = m:FindFirstChildOfClass("Humanoid")
-                    if mHrp and mHum and mHum.Health > 0 then
-                        anyMob = m
-                        break
+                    if mHum and mHum.Health > 0 and m:FindFirstChild("HumanoidRootPart") then
+                        anyMob = m break
                     end
                 end
-                if anyMob then
-                    State.StatusText = "Raid Combat"
-                    Helpers.TweenTo(CFrame.new(anyMob.HumanoidRootPart.Position + Vector3.new(0, Config.FarmYOffset, 0)))
-                    Helpers.BringEnemiesNear(anyMob.HumanoidRootPart.Position)
-                    Helpers.EquipByCategory(Config.WeaponCategory)
-                    if Config.FastAttack then Helpers.FastAttackNearest() end
-                elseif Config.AutoNextIsland then
-                    local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
-                    if locs then
-                        for i = 5, 1, -1 do
-                            local isl = locs:FindFirstChild("Island " .. i)
-                            if isl then
-                                State.StatusText = "Raid Island " .. i
-                                local cf = isl:IsA("BasePart") and isl.CFrame or isl:GetPivot()
-                                Helpers.TweenTo(cf + Vector3.new(0, 45, 0))
-                                break
-                            end
+            end
+            if anyMob then
+                State.StatusText = "Raid Combat"
+                engageMob(anyMob)
+            elseif Config.AutoNextIsland then
+                local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
+                if locs then
+                    for i = 5, 1, -1 do
+                        local isl = locs:FindFirstChild("Island " .. i)
+                        if isl then
+                            State.StatusText = "Raid Island " .. i
+                            H.TweenTo((isl:IsA("BasePart") and isl.CFrame or isl:GetPivot()) + Vector3.new(0, 45, 0))
+                            break
                         end
                     end
                 end
+            end
+
+        elseif Config.AutoKillPlayer and Config.TargetPlayer ~= "" and Config.TargetPlayer ~= "None" then
+            local targetPl = Players:FindFirstChild(Config.TargetPlayer)
+            local tHrp = targetPl and targetPl.Character and targetPl.Character:FindFirstChild("HumanoidRootPart")
+            if tHrp then
+                State.StatusText = "Hunting " .. Config.TargetPlayer
+                H.TweenTo(tHrp.CFrame * CFrame.new(0, 6, 4))
+                if Config.AutoEquip then H.EquipCat(Config.WeaponCategory) end
+                if Config.FastAttack then H.FastAttack() end
             end
         else
             State.StatusText = "Idle"
         end
+
+        if Config.SpectatePlayer and Config.TargetPlayer ~= "" then
+            local targetPl = Players:FindFirstChild(Config.TargetPlayer)
+            local tHum = targetPl and targetPl.Character and targetPl.Character:FindFirstChildOfClass("Humanoid")
+            if tHum then Workspace.CurrentCamera.CameraSubject = tHum end
+        end
     end
 end)
 
--- Secondary Loop: Stats, Fruits, Raids, Mirage, KPI HUD
+-- Secondary Loop: KPIs, Stats, Fruits, Raids, Alerts
 task.spawn(function()
     while State.Running do
         task.wait(0.8)
+        kpi:Update({
+            Level  = H.GetData("Level", 1),
+            Beli   = "$" .. H.Fmt(H.GetData("Beli", 0)),
+            Frags  = H.Fmt(H.GetData("Fragments", 0)),
+            Status = State.StatusText,
+        })
 
-        -- Update KPI Strip
-        local lvl = Helpers.GetDataValue("Level", 1)
-        local beli = Helpers.GetDataValue("Beli", 0)
-        local frags = Helpers.GetDataValue("Fragments", 0)
-        kpiLevel:SetValue(tostring(lvl))
-        kpiBeli:SetValue("$" .. Helpers.FormatNum(beli))
-        kpiFrags:SetValue(Helpers.FormatNum(frags))
-        kpiState:SetValue(State.StatusText)
-
-        -- Auto Stats
-        local pts = tonumber(Helpers.GetDataValue("Points", 0)) or 0
+        local pts = tonumber(H.GetData("Points", 0)) or 0
         if pts > 0 then
             local amt = math.min(pts, Config.StatPointsPerTick)
-            if Config.AutoStatMelee then Helpers.InvokeCommF("AddPoint", "Melee", amt) end
-            if Config.AutoStatDefense then Helpers.InvokeCommF("AddPoint", "Defense", amt) end
-            if Config.AutoStatSword then Helpers.InvokeCommF("AddPoint", "Sword", amt) end
-            if Config.AutoStatGun then Helpers.InvokeCommF("AddPoint", "Gun", amt) end
-            if Config.AutoStatFruit then Helpers.InvokeCommF("AddPoint", "Demon Fruit", amt) end
+            if Config.AutoStatMelee then H.CommF("AddPoint", "Melee", amt) end
+            if Config.AutoStatDefense then H.CommF("AddPoint", "Defense", amt) end
+            if Config.AutoStatSword then H.CommF("AddPoint", "Sword", amt) end
+            if Config.AutoStatGun then H.CommF("AddPoint", "Gun", amt) end
+            if Config.AutoStatFruit then H.CommF("AddPoint", "Demon Fruit", amt) end
         end
 
-        -- Auto Race Ability
-        if Config.AutoRaceAbility then
-            Helpers.FireCommE("ActivateAbility")
-        end
+        if Config.AutoRaceV3 then H.CommE("ActivateAbility") end
+        if Config.AutoRandomFruit then H.CommF("Cousin", "Buy") end
+        if Config.AutoBuyFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, false) end
+        if Config.AutoBuyMirageFruit then H.CommF("PurchaseRawFruit", Config.SnipeFruit, true) end
 
-        -- Auto Random Fruit / Buy / Store / Collect
-        if Config.AutoRandomFruit then
-            Helpers.InvokeCommF("Cousin", "Buy")
-        end
-        if Config.AutoBuyFruit then
-            Helpers.InvokeCommF("PurchaseRawFruit", Config.SnipeFruit, false)
-        end
         if Config.AutoCollectFruit then
-            local _, hrp = Helpers.GetChar()
-            if hrp then
-                for _, obj in ipairs(Workspace:GetChildren()) do
-                    if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") then
-                        local handle = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
-                        if handle then
-                            Helpers.TweenTo(handle.CFrame)
-                        end
-                    end
+            for _, obj in ipairs(Workspace:GetChildren()) do
+                if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") then
+                    local part = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
+                    if part then H.TweenTo(part.CFrame) end
                 end
             end
         end
+
         if Config.AutoStoreFruit then
             local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
             local char = LocalPlayer.Character
@@ -1082,42 +1144,36 @@ task.spawn(function()
                 if box then
                     for _, item in ipairs(box:GetChildren()) do
                         if item:IsA("Tool") and string.find(item.Name, "Fruit") then
-                            local orig = item:GetAttribute("OriginalName") or item.Name
-                            Helpers.InvokeCommF("StoreFruit", orig, item)
+                            H.CommF("StoreFruit", item:GetAttribute("OriginalName") or item.Name, item)
                         end
                     end
                 end
             end
         end
 
-        -- Auto Raids & Awaken
-        if Config.AutoBuyChip then
-            Helpers.InvokeCommF("RaidsNpc", "Select", Config.RaidChip)
-        end
-        if Config.AutoStartRaid then
-            local chip = (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Microchip"))
-                or (LocalPlayer:FindFirstChildOfClass("Backpack") and LocalPlayer:FindFirstChildOfClass("Backpack"):FindFirstChild("Microchip"))
-            if not chip then
-                Helpers.InvokeCommF("RaidsNpc", "Select", Config.RaidChip)
-            end
-            Helpers.InvokeCommF("RaidsNpc", "Start")
-        end
-        if Config.AutoAwaken then
-            Helpers.InvokeCommF("Awakener", "Awaken")
-        end
+        if Config.AutoBuyChip then H.CommF("RaidsNpc", "Select", Config.RaidChip) end
+        if Config.AutoStartRaid then H.CommF("RaidsNpc", "Start") end
+        if Config.AutoAwaken then H.CommF("Awakener", "Awaken") end
 
-        -- Mirage Notify
         if Config.MirageNotify and (os.clock() - State.LastMirageAlert > 45) then
             local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
             if locs and locs:FindFirstChild("Mirage Island") then
                 State.LastMirageAlert = os.clock()
-                Window:Notify({ Title = "Mirage Island", Content = "Mirage Island has spawned!", Duration = 6 })
+                Window:Notify({ Title = "Mirage Island", Content = "Mirage Island spawned!", Duration = 6 })
+            end
+        end
+
+        if Config.FullMoonNotify and (os.clock() - State.LastMoonAlert > 60) then
+            local sky = Lighting:FindFirstChildOfClass("Sky")
+            if sky and string.find(tostring(sky.MoonTextureId), "9709149431") then
+                State.LastMoonAlert = os.clock()
+                Window:Notify({ Title = "Full Moon", Content = "Full Moon is active!", Duration = 6 })
             end
         end
     end
 end)
 
--- Lightweight ESP Loop
+-- ESP Loop
 task.spawn(function()
     local guiParent = LocalPlayer:FindFirstChildOfClass("PlayerGui") or Workspace
     local folder = Instance.new("Folder")
@@ -1125,16 +1181,12 @@ task.spawn(function()
     folder.Parent = guiParent
     State.EspFolder = folder
 
-    local function clearEsp()
-        for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
-    end
-
     local function makeTag(adornee, text, col)
         local bb = Instance.new("BillboardGui")
         bb.Adornee = adornee
-        bb.Size = UDim2.fromOffset(180, 32)
+        bb.Size = UDim2.fromOffset(180, 30)
         bb.AlwaysOnTop = true
-        bb.MaxDistance = 8000
+        bb.MaxDistance = 9000
         bb.Parent = folder
         local lbl = Instance.new("TextLabel")
         lbl.Size = UDim2.fromScale(1, 1)
@@ -1149,8 +1201,8 @@ task.spawn(function()
 
     while State.Running do
         task.wait(1.2)
-        clearEsp()
-        local _, hrp = Helpers.GetChar()
+        for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
+        local _, hrp = H.GetChar()
         if not hrp then continue end
 
         if Config.FruitESP then
@@ -1158,8 +1210,7 @@ task.spawn(function()
                 if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") then
                     local part = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
                     if part then
-                        local d = math.floor((part.Position - hrp.Position).Magnitude)
-                        makeTag(part, obj.Name .. " [" .. d .. "m]", Color3.fromRGB(255, 95, 140))
+                        makeTag(part, obj.Name .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", Color3.fromRGB(255, 95, 140))
                     end
                 end
             end
@@ -1172,9 +1223,7 @@ task.spawn(function()
                     local part = c:IsA("BasePart") and c or c:FindFirstChildWhichIsA("BasePart")
                     if part then
                         local d = math.floor((part.Position - hrp.Position).Magnitude)
-                        if d <= 2500 then
-                            makeTag(part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21))
-                        end
+                        if d <= 2500 then makeTag(part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21)) end
                     end
                 end
             end
@@ -1184,22 +1233,40 @@ task.spawn(function()
             for _, pl in ipairs(Players:GetPlayers()) do
                 if pl ~= LocalPlayer and pl.Character and pl.Character:FindFirstChild("Head") then
                     local d = math.floor((pl.Character.Head.Position - hrp.Position).Magnitude)
-                    local plData = pl:FindFirstChild("Data")
-                    local plLvl = plData and plData:FindFirstChild("Level") and plData.Level.Value or "?"
+                    local plLvl = pl:FindFirstChild("Data") and pl.Data:FindFirstChild("Level") and pl.Data.Level.Value or "?"
                     makeTag(pl.Character.Head, pl.Name .. " [Lv." .. tostring(plLvl) .. " | " .. d .. "m]", Color3.fromRGB(96, 165, 250))
                 end
             end
         end
 
-        if Config.IslandESP then
-            local wo = Workspace:FindFirstChild("_WorldOrigin")
-            local locs = wo and wo:FindFirstChild("Locations")
+        if Config.MobESP or Config.BossESP then
+            local enemies = Workspace:FindFirstChild("Enemies")
+            if enemies then
+                for _, m in ipairs(enemies:GetChildren()) do
+                    local mHrp = m:FindFirstChild("HumanoidRootPart")
+                    if mHrp then
+                        local isBoss = table.find(BOSS_LIST, m.Name) ~= nil
+                        if (isBoss and Config.BossESP) or (not isBoss and Config.MobESP) then
+                            local d = math.floor((mHrp.Position - hrp.Position).Magnitude)
+                            if d <= 2500 then
+                                makeTag(mHrp, m.Name .. " [" .. d .. "m]", isBoss and Color3.fromRGB(248, 113, 113) or Color3.fromRGB(203, 213, 225))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        if Config.IslandESP or Config.MirageESP then
+            local locs = Workspace:FindFirstChild("_WorldOrigin") and Workspace._WorldOrigin:FindFirstChild("Locations")
             if locs then
                 for _, isl in ipairs(locs:GetChildren()) do
-                    local part = isl:IsA("BasePart") and isl or isl:FindFirstChildWhichIsA("BasePart")
-                    if part then
-                        local d = math.floor((part.Position - hrp.Position).Magnitude)
-                        makeTag(part, isl.Name .. " [" .. d .. "m]", Color3.fromRGB(74, 222, 128))
+                    local isSpec = (isl.Name == "Mirage Island" or isl.Name == "Kitsune Island")
+                    if (isSpec and Config.MirageESP) or Config.IslandESP then
+                        local part = isl:IsA("BasePart") and isl or isl:FindFirstChildWhichIsA("BasePart")
+                        if part then
+                            makeTag(part, isl.Name .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", isSpec and Color3.fromRGB(192, 132, 252) or Color3.fromRGB(74, 222, 128))
+                        end
                     end
                 end
             end
@@ -1209,13 +1276,9 @@ end)
 
 Window:OnUnload(function()
     State.Running = false
-    Helpers.StopTween()
-    for _, c in ipairs(State.Connections) do
-        pcall(function() c:Disconnect() end)
-    end
-    if State.EspFolder then
-        pcall(function() State.EspFolder:Destroy() end)
-    end
+    H.StopTween()
+    for _, c in ipairs(State.Connections) do pcall(function() c:Disconnect() end) end
+    if State.EspFolder then pcall(function() State.EspFolder:Destroy() end) end
     Lighting.FogEnd = State.SavedFogEnd
     Lighting.Brightness = State.SavedBrightness
     Lighting.Ambient = State.SavedAmbient
@@ -1223,6 +1286,8 @@ end)
 
 Window:Notify({
     Title = "VXNQR HUB  |  Blox Fruits",
-    Content = "Loaded " .. State.SeaName .. " module successfully.",
+    Content = "Loaded " .. State.SeaName .. " (120+ features ready).",
     Duration = 4,
 })
+
+return Window
