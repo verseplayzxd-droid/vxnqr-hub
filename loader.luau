@@ -13,7 +13,6 @@ end
 local CONFIG = {
     HubName = "VXNQR HUB",
     RepoBase = "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main",
-    FluentUrl = "https://github.com/ActualMasterOogway/Fluent-Renewed/releases/latest/download/Fluent.luau",
     CustomPfp = "assets/vxnqr_pfp.png",
     RequireKey = false, -- Phase 2 hook
 }
@@ -75,7 +74,7 @@ local function httpFetchText(url)
     return nil
 end
 
-local CACHE_DIR = "VXNQRHub/cache_v7"
+local CACHE_DIR = "VXNQRHub/cache_v8"
 
 local function ensureCacheDir(relPath)
     if type(makefolder) ~= "function" then return end
@@ -193,12 +192,15 @@ end
 local function boot()
     local fast = _G.__VxnqrBootedBefore == true
 
-    -- 1. Load icon cache & preload only the hub PFP lazily (Fluent Renewed uses built-in Lucide icons)
+    -- 1. Load icon cache & preload Anime PFP + custom 128x128 vector tab icons asynchronously
     local Icons = compileModule("core/icons.luau")
-    if Icons and type(Icons.PreloadHubLogo) == "function" then
-        task.spawn(function()
-            pcall(Icons.PreloadHubLogo, CONFIG.CustomPfp, CONFIG.RepoBase)
-        end)
+    if Icons then
+        if type(Icons.PreloadHubLogo) == "function" then
+            task.spawn(function() pcall(Icons.PreloadHubLogo, CONFIG.CustomPfp, CONFIG.RepoBase) end)
+        end
+        if type(Icons.PreloadMaclibIcons) == "function" then
+            task.spawn(function() pcall(Icons.PreloadMaclibIcons, CONFIG.RepoBase) end)
+        end
     end
 
     -- 2. Launch animated VXNQR splash loader (core/intro.luau)
@@ -231,13 +233,10 @@ local function boot()
         end
     end
 
-    local activeFluent = nil
+    local activeUI = nil
     _G.__VxnqrCleanup = function()
         if intro and type(intro.Close) == "function" then
             pcall(function() intro:Close(true) end)
-        end
-        if activeFluent and type(activeFluent.Destroy) == "function" then
-            pcall(function() activeFluent:Destroy() end)
         end
         cleanupStaleUIs()
     end
@@ -259,20 +258,13 @@ local function boot()
                 end)
             end
 
-            setProg(0.46, "Loading Fluent UI...", 3)
-            local FluentLib, fluentErr = loadRemoteLib(CONFIG.FluentUrl, "FluentRenewed", "fluent_renewed.luau")
-            if not FluentLib then
-                showLoaderError(tostring(fluentErr), runPipeline)
-                return
-            end
-            activeFluent = FluentLib
-
-            setProg(0.62, "Preparing custom UI adapter & icons...", 3)
+            setProg(0.54, "Loading VXNQR UI engine...", 3)
             local UILib, uiErr = compileModule("core/ui.luau")
             if not UILib then
                 showLoaderError(tostring(uiErr), runPipeline)
                 return
             end
+            activeUI = UILib
 
             setProg(0.76, "Fetching " .. tostring(route.Name) .. " module...", 4)
             local modSrc, fetchErr = loadSource(route.File)
@@ -325,7 +317,6 @@ local function boot()
                 RequireKey = CONFIG.RequireKey,
                 Icons = Icons,
                 UI = UILib,
-                Fluent = FluentLib,
                 Registry = Registry,
                 Route = route,
                 DeferShow = true,
