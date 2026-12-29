@@ -19,9 +19,9 @@ local LUCIDE_MAP = {
     crosshair = "crosshair",
     farm = "package",
     zap = "zap",
-    sparkles = "sparkles",
+    sparkles = "flame",
     eye = "eye",
-    settings = "sliders",
+    settings = "sliders-horizontal",
     compass = "compass",
     user = "user",
     vxnqr = "shield",
@@ -663,17 +663,53 @@ function VxnqrUI.CreateWindow(opts)
         Fluent.MinimizeKey = resolved
     end
 
+    local function getCenteredPosition(yOffset)
+        local c = workspace.CurrentCamera
+        local vps = c and c.ViewportSize or Vector2.new(1280, 720)
+        local sz = (rawWin and rawWin.Root and rawWin.Root.AbsoluteSize) or Vector2.new(winW, winH)
+        local w = if sz.X > 10 then sz.X else winW
+        local h = if sz.Y > 10 then sz.Y else winH
+        local ap = (rawWin and rawWin.Root and rawWin.Root.AnchorPoint) or Vector2.zero
+        if ap.X > 0.4 then
+            return UDim2.new(0.5, 0, 0.5, yOffset or 0)
+        end
+        return UDim2.fromOffset(
+            math.max(8, math.floor((vps.X - w) * 0.5)),
+            math.max(8, math.floor((vps.Y - h) * 0.5) + (yOffset or 0))
+        )
+    end
+
     function WindowApi:SetToTheCenter()
         if rawWin and rawWin.Root then
-            rawWin.Root.Position = UDim2.fromScale(0.5, 0.5)
+            rawWin.Root.Position = getCenteredPosition(0)
         end
     end
 
     function WindowApi:Reveal()
         isRevealed = true
         pcall(rawWin.SelectTab, rawWin, 1)
-        if rawWin.Root then
-            rawWin.Root.Visible = true
+        if rawWin and rawWin.Root then
+            local rootFrame = rawWin.Root
+            rootFrame.Position = getCenteredPosition(18)
+            rootFrame.Visible = true
+            local sc = rootFrame:FindFirstChild("_VxnqrPopScale") or Instance.new("UIScale")
+            sc.Name = "_VxnqrPopScale"
+            sc.Scale = 0.90
+            sc.Parent = rootFrame
+            TweenService:Create(
+                rootFrame,
+                TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+                { Position = getCenteredPosition(0) }
+            ):Play()
+            local sTw = TweenService:Create(
+                sc,
+                TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+                { Scale = 1 }
+            )
+            sTw:Play()
+            sTw.Completed:Once(function()
+                pcall(function() sc:Destroy() end)
+            end)
         end
     end
 
