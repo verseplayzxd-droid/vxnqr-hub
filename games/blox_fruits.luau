@@ -722,7 +722,7 @@ end
 local MOB_NAMES = buildMobDropdownList()
 
 local BOSS_LIST = {
-    "The Gorilla King", "Bobby", "Yeti", "Mob Leader", "Mob Boss", "Vice Admiral", "Warden", "Chief Warden",
+    "The Gorilla King", "Bobby", "Chef", "Yeti", "Mob Leader", "Mob Boss", "Vice Admiral", "Warden", "Chief Warden",
     "Swan", "Magma Admiral", "Magma General", "Fishman Lord", "Wysper", "Sky Warlord", "Thunder God",
     "Lightning God", "Cyborg", "Saber Expert", "Ice Admiral", "Greybeard", "The Saw",
     "Diamond", "Jeremy", "Fajita", "Don Swan", "Smoke Admiral", "Cursed Captain", "Darkbeard",
@@ -730,6 +730,17 @@ local BOSS_LIST = {
     "Captain Elephant", "Beautiful Pirate", "Cake Queen", "Longma", "rip_indra True Form",
     "Dough King", "Cake Prince", "Soul Reaper"
 }
+
+local function isBossModel(m, mHum)
+    if not m then return false end
+    if m:GetAttribute("IsBoss") == true then return true end
+    local hum = mHum or m:FindFirstChildOfClass("Humanoid")
+    if hum then
+        if string.find(hum.DisplayName, "%[Boss%]") then return true end
+        if hum.MaxHealth >= 3000 then return true end
+    end
+    return table.find(BOSS_LIST, m.Name) ~= nil
+end
 
 local RAID_CHIPS = {
     "Flame", "Ice", "Quake", "Light", "Dark", "Spider",
@@ -1460,9 +1471,7 @@ task.spawn(function()
                 if Config.AutoFarmBoss then
                     return m.Name == Config.SelectedBoss
                 end
-                if table.find(BOSS_LIST, m.Name) ~= nil then return true end
-                local hum = m:FindFirstChildOfClass("Humanoid")
-                return hum ~= nil and hum.MaxHealth >= 3000
+                return isBossModel(m)
             end)
             if boss then
                 State.StatusText = "Boss: " .. boss.Name
@@ -1828,11 +1837,22 @@ task.spawn(function()
     folder.Parent = guiParent
     State.EspFolder = folder
 
+    -- Highlights must live in CoreGui / gethui / Workspace (Roblox does NOT render Highlights inside PlayerGui)
+    local hlParent = (type(gethui) == "function" and gethui()) or game:GetService("CoreGui") or Workspace
+    local hlFolder = Instance.new("Folder")
+    hlFolder.Name = "VXNQR_BF_HL"
+    hlFolder.Parent = hlParent
+
+    local function clearEsp()
+        for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
+        for _, c in ipairs(hlFolder:GetChildren()) do c:Destroy() end
+    end
+
     local function makeTag(adornee, text, col, targetModel, hlCountRef)
         local bb = Instance.new("BillboardGui")
         bb.Adornee = adornee
-        bb.Size = UDim2.fromOffset(210, 32)
-        bb.StudsOffset = Vector3.new(0, 3.2, 0)
+        bb.Size = UDim2.fromOffset(220, 32)
+        bb.StudsOffset = Vector3.new(0, 3.5, 0)
         bb.AlwaysOnTop = true
         bb.MaxDistance = 9000
         bb.Parent = folder
@@ -1841,10 +1861,10 @@ task.spawn(function()
         lbl.Size = UDim2.fromScale(1, 1)
         lbl.BackgroundTransparency = 1
         lbl.Font = Enum.Font.GothamBold
-        lbl.TextSize = 12
+        lbl.TextSize = 13
         lbl.TextColor3 = col
         lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
-        lbl.TextStrokeTransparency = 0.15
+        lbl.TextStrokeTransparency = 0.1
         lbl.Text = text
         lbl.Parent = bb
 
@@ -1854,10 +1874,10 @@ task.spawn(function()
             hl.Adornee = targetModel
             hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
             hl.FillColor = col
-            hl.FillTransparency = 0.78
+            hl.FillTransparency = 0.72
             hl.OutlineColor = col
-            hl.OutlineTransparency = 0.05
-            hl.Parent = folder
+            hl.OutlineTransparency = 0
+            hl.Parent = hlFolder
         end
     end
 
@@ -1869,13 +1889,13 @@ task.spawn(function()
 
         if not anyEsp then
             if State.HadAnyEsp then
-                for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
+                clearEsp()
                 State.HadAnyEsp = false
             end
             continue
         end
         State.HadAnyEsp = true
-        for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
+        clearEsp()
         local _, hrp = H.GetChar()
         if not hrp then continue end
         local hlCount = { n = 0 }
@@ -1917,7 +1937,7 @@ task.spawn(function()
                     local mHrp = m:FindFirstChild("HumanoidRootPart")
                     local mHum = m:FindFirstChildOfClass("Humanoid")
                     if mHrp and mHum and mHum.Health > 0 then
-                        local isBoss = table.find(BOSS_LIST, m.Name) ~= nil or mHum.MaxHealth >= 3000
+                        local isBoss = isBossModel(m, mHum)
                         if (isBoss and Config.BossESP) or (not isBoss and Config.MobESP) then
                             local d = math.floor((mHrp.Position - hrp.Position).Magnitude)
                             if d <= 2500 then
