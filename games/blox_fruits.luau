@@ -172,6 +172,7 @@ local Config = {
     -- Tuning (240 speed avoids rubberband; 18 Y avoids mob melee reach while staying inside 45-stud hit reach)
     TweenSpeed = 240,
     FarmYOffset = 18,
+    BossYOffset = 28,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -415,7 +416,8 @@ function H.FastAttack()
         local mHrp = mob:FindFirstChild("HumanoidRootPart")
         local mHum = mob:FindFirstChildOfClass("Humanoid")
         if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= maxRange then
-            table.insert(targets, { mob, mHrp })
+            local hitPart = mob:FindFirstChild("Head") or mHrp
+            table.insert(targets, { mob, hitPart })
         end
     end
     if #targets == 0 then return end
@@ -424,7 +426,17 @@ function H.FastAttack()
     if regAtk and regHit then
         pcall(function()
             regAtk:FireServer(0)
-            regHit:FireServer(targets[1][2], targets)
+            if #targets == 1 then
+                regHit:FireServer(targets[1][2], targets)
+            else
+                -- Blox Fruits v31 server validates primary target per RegisterHit;
+                -- firing per-mob hits all brought mobs underneath simultaneously.
+                local limit = math.min(#targets, 10)
+                for i = 1, limit do
+                    local t = targets[i]
+                    regHit:FireServer(t[2], { t })
+                end
+            end
         end)
     else
         pcall(function()
@@ -710,8 +722,9 @@ end
 local MOB_NAMES = buildMobDropdownList()
 
 local BOSS_LIST = {
-    "The Gorilla King", "Bobby", "Yeti", "Mob Leader", "Vice Admiral", "Warden", "Chief Warden",
-    "Swan", "Magma Admiral", "Fishman Lord", "Wysper", "Thunder God", "Cyborg", "Saber Expert",
+    "The Gorilla King", "Bobby", "Yeti", "Mob Leader", "Mob Boss", "Vice Admiral", "Warden", "Chief Warden",
+    "Swan", "Magma Admiral", "Magma General", "Fishman Lord", "Wysper", "Sky Warlord", "Thunder God",
+    "Lightning God", "Cyborg", "Saber Expert", "Ice Admiral", "Greybeard", "The Saw",
     "Diamond", "Jeremy", "Fajita", "Don Swan", "Smoke Admiral", "Cursed Captain", "Darkbeard",
     "Order", "Awakened Ice Admiral", "Tide Keeper", "Stone", "Island Empress", "Kilo Admiral",
     "Captain Elephant", "Beautiful Pirate", "Cake Queen", "Longma", "rip_indra True Form",
@@ -1025,13 +1038,49 @@ end })
 -- ========================
 local frL, frR = FruitTab:Columns(2)
 local sFruit = frL:Section({ Title = "Devil Fruit Automation" })
+local function getZiolesPosition()
+    local npcs = Workspace:FindFirstChild("NPCs")
+    if npcs then
+        for _, n in ipairs(npcs:GetChildren()) do
+            local ln = n.Name:lower()
+            if ln:find("zioles") or ln:find("gacha") or ln:find("cousin") then
+                local nh = n:FindFirstChild("HumanoidRootPart") or n.PrimaryPart
+                if nh then return nh.Position end
+            end
+        end
+    end
+    local pid = game.PlaceId
+    if pid == 4442272183 then return Vector3.new(-5452, 49, -782)
+    elseif pid == 7449423635 then return Vector3.new(-5075, 315, -3150) end
+    return Vector3.new(-1477, 66, 41)
+end
+
 local function rollRandomFruit()
+    local _, hrp = H.GetChar()
+    local zPos = getZiolesPosition()
+    if hrp and zPos and (hrp.Position - zPos).Magnitude > 14 then
+        local prevTarget = State.MoveTarget
+        H.MoveTo(CFrame.new(zPos + Vector3.new(0, 3, 4)))
+        local deadline = os.clock() + 10
+        while os.clock() < deadline and hrp.Parent and (hrp.Position - zPos).Magnitude > 14 do
+            task.wait(0.15)
+        end
+        task.wait(0.35)
+        State.MoveTarget = prevTarget
+    end
     local okNet, res = pcall(function()
         local net = require(ReplicatedStorage.Modules.Net)
         local rf = net:RemoteFunction("GachaNetworkRF")
-        return rf:InvokeServer({ Context = "Purchase", BoxName = "Blox Fruit Gacha" })
+        return rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha" })
     end)
-    if okNet and res ~= nil then return true, res end
+    if okNet and type(res) == "table" then
+        if res.ErrorMessage and res.ErrorMessage ~= "" then
+            return false, res.ErrorMessage
+        end
+        return true, res.Fruit or res.Reward or "Rolled!"
+    elseif okNet and res ~= nil then
+        return true, res
+    end
     return H.CommF("Cousin", "Buy")
 end
 sFruit:Toggle({ Title = "Auto Random Fruit (Gacha)", Value = false, Callback = function(v) Config.AutoRandomFruit = v end })
@@ -1291,7 +1340,7 @@ end))
 
 -- Main Farm Loop (Stationary BringAnchor -> 0 shake & 0 damage taken)
 task.spawn(function()
-    local function engageMob(mob, mobName)
+    local function engageMob(mob, mobName, isBoss)
         local mHrp = mob:FindFirstChild("HumanoidRootPart")
         local mHum = mob:FindFirstChildOfClass("Humanoid")
         if not mHrp or not mHum then return end
@@ -1303,14 +1352,39 @@ task.spawn(function()
             State.BringAnchorMob = mobName
         end
 
-        H.BringMobs(State.BringAnchor, mobName)
-        H.MoveTo(CFrame.new(State.BringAnchor + Vector3.new(0, Config.FarmYOffset, 0)))
+        if isBoss then
+            -- Bosses have lethal melee/AoE skills; hover higher with circular dodge orbit
+            local ang = os.clock() * 3.2
+            local dodgeOffset = Vector3.new(math.cos(ang) * 7, Config.BossYOffset, math.sin(ang) * 7)
+            H.MoveTo(CFrame.new(mHrp.Position + dodgeOffset, mHrp.Position))
+        else
+            H.BringMobs(State.BringAnchor, mobName)
+            local hoverY = math.min(Config.FarmYOffset, 18)
+            local lookAnchor = State.BringAnchor
+            if Config.WeaponCategory == "Blox Fruit" then
+                hoverY = math.min(hoverY, 15)
+                H.MoveTo(CFrame.new(lookAnchor + Vector3.new(0, hoverY, 0), lookAnchor))
+                local cam = Workspace.CurrentCamera
+                if cam then
+                    cam.CFrame = CFrame.new(cam.CFrame.Position, lookAnchor)
+                end
+            else
+                H.MoveTo(CFrame.new(lookAnchor + Vector3.new(0, hoverY, 0)))
+            end
+        end
 
         if Config.AutoMastery and mHum.MaxHealth > 0 and (mHum.Health / mHum.MaxHealth) * 100 <= Config.MasteryHpPct then
             H.EquipCat(Config.MasteryMethod)
             H.UseMasterySkills()
         elseif Config.AutoEquip then
             H.EquipCat(Config.WeaponCategory)
+            if Config.WeaponCategory == "Blox Fruit" and (os.clock() - (State.LastFruitCast or 0) >= 0.4) then
+                State.LastFruitCast = os.clock()
+                H.SendSkillKey(Enum.KeyCode.Z)
+                H.SendSkillKey(Enum.KeyCode.X)
+                H.SendSkillKey(Enum.KeyCode.C)
+                H.SendSkillKey(Enum.KeyCode.F)
+            end
         end
         if Config.FastAttack then H.FastAttack() end
     end
@@ -1383,14 +1457,44 @@ task.spawn(function()
 
         elseif Config.AutoFarmBoss or Config.AutoFarmAllBosses then
             local boss = findAliveEnemy(function(m)
-                if Config.AutoFarmBoss then return m.Name == Config.SelectedBoss end
-                return table.find(BOSS_LIST, m.Name) ~= nil
+                if Config.AutoFarmBoss then
+                    return m.Name == Config.SelectedBoss
+                end
+                if table.find(BOSS_LIST, m.Name) ~= nil then return true end
+                local hum = m:FindFirstChildOfClass("Humanoid")
+                return hum ~= nil and hum.MaxHealth >= 3000
             end)
             if boss then
                 State.StatusText = "Boss: " .. boss.Name
-                engageMob(boss, boss.Name)
+                engageMob(boss, boss.Name, true)
             else
-                State.StatusText = "No Boss Spawned"
+                if Config.AutoFarmAllBosses then
+                    local wo = Workspace:FindFirstChild("_WorldOrigin")
+                    local esp = wo and wo:FindFirstChild("EnemySpawns")
+                    local bossSpawns = {}
+                    if esp then
+                        for _, sp in ipairs(esp:GetChildren()) do
+                            if sp:IsA("BasePart") and string.find(sp.Name, "%[Boss%]") then
+                                table.insert(bossSpawns, sp)
+                            end
+                        end
+                    end
+                    if #bossSpawns > 0 then
+                        local idx = ((State.BossSpawnIdx or 0) % #bossSpawns) + 1
+                        local sp = bossSpawns[idx]
+                        local cleanName = sp.Name:gsub("%s*%[.-%]", "")
+                        State.StatusText = "Scanning Boss: " .. cleanName
+                        H.MoveTo(CFrame.new(sp.Position + Vector3.new(0, Config.BossYOffset, 0)))
+                        if os.clock() - (State.LastBossScan or 0) > 2.5 then
+                            State.LastBossScan = os.clock()
+                            State.BossSpawnIdx = idx
+                        end
+                    else
+                        State.StatusText = "No Boss Spawned"
+                    end
+                else
+                    State.StatusText = "No Boss Spawned"
+                end
                 if Config.AutoHopBoss then H.ServerHop(false) task.wait(5) end
             end
 
@@ -1716,7 +1820,7 @@ task.spawn(function()
     end
 end)
 
--- Lightweight Throttled ESP Loop (does zero work when all ESPs are OFF)
+-- FPS-Style Highlight + Distance/HP ESP Loop (does zero work when all ESPs are OFF)
 task.spawn(function()
     local guiParent = LocalPlayer:FindFirstChildOfClass("PlayerGui") or Workspace
     local folder = Instance.new("Folder")
@@ -1724,26 +1828,41 @@ task.spawn(function()
     folder.Parent = guiParent
     State.EspFolder = folder
 
-    local function makeTag(adornee, text, col)
+    local function makeTag(adornee, text, col, targetModel, hlCountRef)
         local bb = Instance.new("BillboardGui")
         bb.Adornee = adornee
-        bb.Size = UDim2.fromOffset(180, 30)
+        bb.Size = UDim2.fromOffset(210, 32)
+        bb.StudsOffset = Vector3.new(0, 3.2, 0)
         bb.AlwaysOnTop = true
         bb.MaxDistance = 9000
         bb.Parent = folder
+
         local lbl = Instance.new("TextLabel")
         lbl.Size = UDim2.fromScale(1, 1)
         lbl.BackgroundTransparency = 1
         lbl.Font = Enum.Font.GothamBold
         lbl.TextSize = 12
         lbl.TextColor3 = col
-        lbl.TextStrokeTransparency = 0.25
+        lbl.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        lbl.TextStrokeTransparency = 0.15
         lbl.Text = text
         lbl.Parent = bb
+
+        if targetModel and hlCountRef and hlCountRef.n < 24 then
+            hlCountRef.n += 1
+            local hl = Instance.new("Highlight")
+            hl.Adornee = targetModel
+            hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            hl.FillColor = col
+            hl.FillTransparency = 0.78
+            hl.OutlineColor = col
+            hl.OutlineTransparency = 0.05
+            hl.Parent = folder
+        end
     end
 
     while State.Running do
-        task.wait(1.4)
+        task.wait(0.85)
         local anyEsp = Config.FruitESP or Config.ChestESP or Config.PlayerESP
             or Config.MobESP or Config.BossESP or Config.IslandESP
             or Config.MirageESP or Config.FlowerESP
@@ -1759,13 +1878,14 @@ task.spawn(function()
         for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
         local _, hrp = H.GetChar()
         if not hrp then continue end
+        local hlCount = { n = 0 }
 
         if Config.FruitESP then
             for _, obj in ipairs(Workspace:GetChildren()) do
                 if (obj:IsA("Tool") or obj:IsA("Model")) and string.find(obj.Name, "Fruit") then
                     local part = obj:FindFirstChild("Handle") or obj:FindFirstChildWhichIsA("BasePart")
                     if part then
-                        makeTag(part, obj.Name .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", Color3.fromRGB(255, 95, 140))
+                        makeTag(part, obj.Name .. " [" .. math.floor((part.Position - hrp.Position).Magnitude) .. "m]", Color3.fromRGB(255, 95, 140), obj, hlCount)
                     end
                 end
             end
@@ -1774,7 +1894,7 @@ task.spawn(function()
         if Config.ChestESP then
             for _, c in ipairs(H.GetChests()) do
                 local d = math.floor((c.Pos - hrp.Position).Magnitude)
-                if d <= 3500 then makeTag(c.Part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21)) end
+                if d <= 3500 then makeTag(c.Part, c.Name .. " [" .. d .. "m]", Color3.fromRGB(250, 204, 21), c.Part, hlCount) end
             end
         end
 
@@ -1782,8 +1902,10 @@ task.spawn(function()
             for _, pl in ipairs(Players:GetPlayers()) do
                 if pl ~= LocalPlayer and pl.Character and pl.Character:FindFirstChild("Head") then
                     local d = math.floor((pl.Character.Head.Position - hrp.Position).Magnitude)
+                    local pHum = pl.Character:FindFirstChildOfClass("Humanoid")
+                    local hpTxt = pHum and (" | " .. math.floor(pHum.Health) .. " HP") or ""
                     local plLvl = pl:FindFirstChild("Data") and pl.Data:FindFirstChild("Level") and pl.Data.Level.Value or "?"
-                    makeTag(pl.Character.Head, pl.Name .. " [Lv." .. tostring(plLvl) .. " | " .. d .. "m]", Color3.fromRGB(96, 165, 250))
+                    makeTag(pl.Character.Head, pl.Name .. " [Lv." .. tostring(plLvl) .. " | " .. d .. "m" .. hpTxt .. "]", Color3.fromRGB(56, 189, 248), pl.Character, hlCount)
                 end
             end
         end
@@ -1793,12 +1915,14 @@ task.spawn(function()
             if enemies then
                 for _, m in ipairs(enemies:GetChildren()) do
                     local mHrp = m:FindFirstChild("HumanoidRootPart")
-                    if mHrp then
-                        local isBoss = table.find(BOSS_LIST, m.Name) ~= nil
+                    local mHum = m:FindFirstChildOfClass("Humanoid")
+                    if mHrp and mHum and mHum.Health > 0 then
+                        local isBoss = table.find(BOSS_LIST, m.Name) ~= nil or mHum.MaxHealth >= 3000
                         if (isBoss and Config.BossESP) or (not isBoss and Config.MobESP) then
                             local d = math.floor((mHrp.Position - hrp.Position).Magnitude)
                             if d <= 2500 then
-                                makeTag(mHrp, m.Name .. " [" .. d .. "m]", isBoss and Color3.fromRGB(248, 113, 113) or Color3.fromRGB(203, 213, 225))
+                                local tag = m.Name .. " [" .. d .. "m | " .. math.floor(mHum.Health) .. " HP]"
+                                makeTag(m:FindFirstChild("Head") or mHrp, tag, isBoss and Color3.fromRGB(248, 113, 113) or Color3.fromRGB(163, 230, 53), m, hlCount)
                             end
                         end
                     end
