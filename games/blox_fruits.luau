@@ -171,8 +171,8 @@ local Config = {
     AntiAfk = true,
     -- Tuning (240 speed avoids rubberband; 18 Y avoids mob melee reach while staying inside 45-stud hit reach)
     TweenSpeed = 240,
-    FarmYOffset = 15,
-    BossYOffset = 21,
+    FarmYOffset = 12,
+    BossYOffset = 18,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -1228,7 +1228,7 @@ sWorld:Toggle({ Title = "Anti-AFK", Value = true, Callback = function(v) Config.
 local cfL, cfR = SetTab:Columns(2)
 local sTune = cfL:Section({ Title = "Farm & Server Controls" })
 sTune:Slider({ Title = "Tween Speed", Min = 120, Max = 350, Step = 10, Value = 240, Callback = function(v) Config.TweenSpeed = v end })
-sTune:Slider({ Title = "Farm Hover Y Offset", Min = 12, Max = 32, Step = 1, Value = 18, Callback = function(v) Config.FarmYOffset = v end })
+sTune:Slider({ Title = "Farm Hover Y Offset", Min = 10, Max = 28, Step = 1, Value = 12, Callback = function(v) Config.FarmYOffset = v end })
 sTune:Segmented({ Title = "Team", Values = { "Pirates", "Marines" }, Value = "Pirates", Callback = function(v) Config.TeamChoice = v H.CommF("SetTeam", v) end })
 sTune:Button({ Title = "Rejoin Current Server", Callback = function() pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, LocalPlayer) end })
 sTune:Button({ Title = "Server Hop (Normal)", Callback = function() H.ServerHop(false) end })
@@ -1356,13 +1356,13 @@ task.spawn(function()
         end
 
         if isBoss then
-            -- Bosses have lethal melee/AoE skills; hover at safe 21y + circular dodge orbit
+            -- Bosses have lethal melee/AoE skills; hover at verified 18y + circular dodge orbit
             local ang = os.clock() * 3.2
-            local dodgeOffset = Vector3.new(math.cos(ang) * 5, Config.BossYOffset, math.sin(ang) * 5)
+            local dodgeOffset = Vector3.new(math.cos(ang) * 4, Config.BossYOffset, math.sin(ang) * 4)
             H.MoveTo(CFrame.new(mHrp.Position + dodgeOffset, mHrp.Position))
         else
             H.BringMobs(State.BringAnchor, mobName)
-            local hoverY = math.min(Config.FarmYOffset, 15)
+            local hoverY = math.min(Config.FarmYOffset, 14)
             local lookAnchor = State.BringAnchor
             if Config.WeaponCategory == "Blox Fruit" then
                 H.MoveTo(CFrame.new(lookAnchor + Vector3.new(0, hoverY, 0), lookAnchor))
