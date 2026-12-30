@@ -171,8 +171,8 @@ local Config = {
     AntiAfk = true,
     -- Tuning (240 speed avoids rubberband; 18 Y avoids mob melee reach while staying inside 45-stud hit reach)
     TweenSpeed = 240,
-    FarmYOffset = 18,
-    BossYOffset = 28,
+    FarmYOffset = 15,
+    BossYOffset = 21,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -395,11 +395,11 @@ local function getNet()
     return nil, nil
 end
 
-function H.FastAttack()
+function H.FastAttack(targetName)
     local delay = Config.AttackDelay
-    if Config.FastAttackMode == "Super Fast" then delay = 0.05
-    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.10)
-    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.18) end
+    if Config.FastAttackMode == "Super Fast" then delay = 0.08
+    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.14)
+    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.22) end
 
     local now = os.clock()
     if now - State.LastAttack < delay then return end
@@ -413,11 +413,13 @@ function H.FastAttack()
     local maxRange = math.min(Config.AttackRange, 45)
     local targets = {}
     for _, mob in ipairs(enemies:GetChildren()) do
-        local mHrp = mob:FindFirstChild("HumanoidRootPart")
-        local mHum = mob:FindFirstChildOfClass("Humanoid")
-        if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= maxRange then
-            local hitPart = mob:FindFirstChild("Head") or mHrp
-            table.insert(targets, { mob, hitPart })
+        if not targetName or mob.Name == targetName then
+            local mHrp = mob:FindFirstChild("HumanoidRootPart")
+            local mHum = mob:FindFirstChildOfClass("Humanoid")
+            if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - hrp.Position).Magnitude <= maxRange then
+                local hitPart = mob:FindFirstChild("Head") or mHrp
+                table.insert(targets, { mob, hitPart })
+            end
         end
     end
     if #targets == 0 then return end
@@ -425,18 +427,8 @@ function H.FastAttack()
     local regAtk, regHit = getNet()
     if regAtk and regHit then
         pcall(function()
-            regAtk:FireServer(0)
-            if #targets == 1 then
-                regHit:FireServer(targets[1][2], targets)
-            else
-                -- Blox Fruits v31 server validates primary target per RegisterHit;
-                -- firing per-mob hits all brought mobs underneath simultaneously.
-                local limit = math.min(#targets, 10)
-                for i = 1, limit do
-                    local t = targets[i]
-                    regHit:FireServer(t[2], { t })
-                end
-            end
+            regAtk:FireServer(0.4)
+            regHit:FireServer(targets[1][2], targets)
         end)
     else
         pcall(function()
@@ -461,7 +453,7 @@ function H.BringMobs(anchorPos, targetName)
             local mHrp = mob:FindFirstChild("HumanoidRootPart")
             local mHum = mob:FindFirstChildOfClass("Humanoid")
             if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - anchorPos).Magnitude <= Config.BringRadius then
-                if (mHrp.Position - anchorPos).Magnitude > 2.5 or mHum.WalkSpeed ~= 0 then
+                if (mHrp.Position - anchorPos).Magnitude > 1.5 or mHum.WalkSpeed ~= 0 then
                     pcall(function()
                         mHrp.CanCollide = false
                         mHrp.AssemblyLinearVelocity = Vector3.zero
@@ -1364,16 +1356,15 @@ task.spawn(function()
         end
 
         if isBoss then
-            -- Bosses have lethal melee/AoE skills; hover higher with circular dodge orbit
+            -- Bosses have lethal melee/AoE skills; hover at safe 21y + circular dodge orbit
             local ang = os.clock() * 3.2
-            local dodgeOffset = Vector3.new(math.cos(ang) * 7, Config.BossYOffset, math.sin(ang) * 7)
+            local dodgeOffset = Vector3.new(math.cos(ang) * 5, Config.BossYOffset, math.sin(ang) * 5)
             H.MoveTo(CFrame.new(mHrp.Position + dodgeOffset, mHrp.Position))
         else
             H.BringMobs(State.BringAnchor, mobName)
-            local hoverY = math.min(Config.FarmYOffset, 18)
+            local hoverY = math.min(Config.FarmYOffset, 15)
             local lookAnchor = State.BringAnchor
             if Config.WeaponCategory == "Blox Fruit" then
-                hoverY = math.min(hoverY, 15)
                 H.MoveTo(CFrame.new(lookAnchor + Vector3.new(0, hoverY, 0), lookAnchor))
                 local cam = Workspace.CurrentCamera
                 if cam then
@@ -1397,7 +1388,7 @@ task.spawn(function()
                 H.SendSkillKey(Enum.KeyCode.F)
             end
         end
-        if Config.FastAttack then H.FastAttack() end
+        if Config.FastAttack then H.FastAttack(mobName) end
     end
 
     local function findAliveEnemy(filterFn)
@@ -1444,14 +1435,17 @@ task.spawn(function()
                     task.wait(0.35)
                 end
             else
-                local target = findAliveEnemy(function(m) return m.Name == q.Mob end)
+                local activeMob = H.GetActiveQuestMob()
+                local farmMob = (activeMob ~= "" and activeMob) or q.Mob
+                local target = findAliveEnemy(function(m) return m.Name == farmMob end)
                 if target then
-                    State.StatusText = "Farming " .. q.Mob
-                    engageMob(target, q.Mob)
+                    State.StatusText = "Farming " .. farmMob
+                    engageMob(target, farmMob)
                 else
-                    State.StatusText = "Waiting " .. q.Mob
+                    State.StatusText = "Waiting " .. farmMob
                     State.BringAnchor = nil
-                    H.MoveTo(CFrame.new(q.MPos + Vector3.new(0, Config.FarmYOffset, 0)))
+                    local waitPos = H.FindMobSpawnPos(farmMob, q.MPos)
+                    H.MoveTo(CFrame.new(waitPos + Vector3.new(0, math.min(Config.FarmYOffset, 15), 0)))
                 end
             end
 
