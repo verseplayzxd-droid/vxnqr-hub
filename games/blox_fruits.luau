@@ -102,10 +102,10 @@ local Config = {
     -- Combat & PvP
     FastAttack = true,
     FastAttackMode = "Normal",
-    AttackDelay = 0.42,
+    AttackDelay = 0.62,
     AttackRange = 65,
     BringMobs = true,
-    BringRadius = 260,
+    BringRadius = 180,
     WeaponCategory = "Melee",
     AutoEquip = true,
     AutoBuso = true,
@@ -404,9 +404,9 @@ end
 
 function H.FastAttack(targetName)
     local delay = Config.AttackDelay
-    if Config.FastAttackMode == "Super Fast" then delay = 0.34
-    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.42)
-    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.55) end
+    if Config.FastAttackMode == "Super Fast" then delay = 0.45
+    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.62)
+    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.72) end
 
     local now = os.clock()
     if now - State.LastAttack < delay then return end
