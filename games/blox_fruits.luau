@@ -26,6 +26,9 @@ local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local LocalPlayer = Players.LocalPlayer
+if type(getgenv) == "function" and type(getgenv().VXNQR_BF_STOP) == "function" then
+    pcall(getgenv().VXNQR_BF_STOP)
+end
 local REPO_BASE = (type(LoaderCtx) == "table" and LoaderCtx.RepoBase)
     or "https://raw.githubusercontent.com/verseplayzxd-droid/vxnqr-hub/main"
 
@@ -99,7 +102,7 @@ local Config = {
     -- Combat & PvP
     FastAttack = true,
     FastAttackMode = "Normal",
-    AttackDelay = 0.09,
+    AttackDelay = 0.42,
     AttackRange = 65,
     BringMobs = true,
     BringRadius = 260,
@@ -169,10 +172,10 @@ local Config = {
     WalkOnWater = false,
     FpsBoost = false,
     AntiAfk = true,
-    -- Tuning (240 speed avoids rubberband; 18 Y avoids mob melee reach while staying inside 45-stud hit reach)
-    TweenSpeed = 240,
+    -- Tuning (165 speed avoids server rubberband; 12/16 Y avoids melee while staying inside hit reach)
+    TweenSpeed = 165,
     FarmYOffset = 12,
-    BossYOffset = 18,
+    BossYOffset = 16,
     TeamChoice = "Pirates",
     UiTheme = "Rainbow",
     UiOpacity = 68,
@@ -202,6 +205,10 @@ local State = {
     EspFolder = nil,
     HadAnyEsp = false,
     LastAttack = 0,
+    HitIdx = 0,
+    LastSimRad = 0,
+    LastLightTick = 0,
+    BossAnchor = nil,
     LastGacha = 0,
     LastStore = 0,
     LastRaidAct = 0,
@@ -397,20 +404,19 @@ end
 
 function H.FastAttack(targetName)
     local delay = Config.AttackDelay
-    if Config.FastAttackMode == "Super Fast" then delay = 0.08
-    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.14)
-    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.22) end
+    if Config.FastAttackMode == "Super Fast" then delay = 0.34
+    elseif Config.FastAttackMode == "Normal" then delay = math.max(delay, 0.42)
+    elseif Config.FastAttackMode == "Safe" then delay = math.max(delay, 0.55) end
 
     local now = os.clock()
     if now - State.LastAttack < delay then return end
-    State.LastAttack = now
 
     local char, hrp = H.GetChar()
     if not char or not hrp then return end
     local enemies = Workspace:FindFirstChild("Enemies")
     if not enemies then return end
 
-    local maxRange = math.min(Config.AttackRange, 45)
+    local maxRange = math.min(Config.AttackRange, 28)
     local targets = {}
     for _, mob in ipairs(enemies:GetChildren()) do
         if not targetName or mob.Name == targetName then
@@ -423,6 +429,16 @@ function H.FastAttack(targetName)
         end
     end
     if #targets == 0 then return end
+    State.LastAttack = now
+
+    -- Rotate primary target each swing so every mob stacked underneath takes hits cleanly
+    -- without triggering Blox Fruits' rapid-attack server lockout
+    if #targets > 1 then
+        State.HitIdx = ((State.HitIdx or 0) % #targets) + 1
+        if State.HitIdx > 1 then
+            targets[1], targets[State.HitIdx] = targets[State.HitIdx], targets[1]
+        end
+    end
 
     local regAtk, regHit = getNet()
     if regAtk and regHit then
@@ -441,11 +457,15 @@ end
 -- Freeze enemies at a stationary anchor so hover camera NEVER shakes
 function H.BringMobs(anchorPos, targetName)
     if not Config.BringMobs or not anchorPos then return end
-    pcall(function()
-        if type(sethiddenproperty) == "function" then
-            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
-        end
-    end)
+    local now = os.clock()
+    if now - (State.LastSimRad or 0) > 2.0 then
+        State.LastSimRad = now
+        pcall(function()
+            if type(sethiddenproperty) == "function" then
+                sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+            end
+        end)
+    end
     local enemies = Workspace:FindFirstChild("Enemies")
     if not enemies then return end
     for _, mob in ipairs(enemies:GetChildren()) do
@@ -453,7 +473,7 @@ function H.BringMobs(anchorPos, targetName)
             local mHrp = mob:FindFirstChild("HumanoidRootPart")
             local mHum = mob:FindFirstChildOfClass("Humanoid")
             if mHrp and mHum and mHum.Health > 0 and (mHrp.Position - anchorPos).Magnitude <= Config.BringRadius then
-                if (mHrp.Position - anchorPos).Magnitude > 1.5 or mHum.WalkSpeed ~= 0 then
+                if (mHrp.Position - anchorPos).Magnitude > 1.8 or mHum.WalkSpeed ~= 0 then
                     pcall(function()
                         mHrp.CanCollide = false
                         mHrp.AssemblyLinearVelocity = Vector3.zero
@@ -1227,7 +1247,7 @@ sWorld:Toggle({ Title = "Anti-AFK", Value = true, Callback = function(v) Config.
 -- ========================
 local cfL, cfR = SetTab:Columns(2)
 local sTune = cfL:Section({ Title = "Farm & Server Controls" })
-sTune:Slider({ Title = "Tween Speed", Min = 120, Max = 350, Step = 10, Value = 240, Callback = function(v) Config.TweenSpeed = v end })
+sTune:Slider({ Title = "Tween Speed", Min = 100, Max = 260, Step = 5, Value = 165, Callback = function(v) Config.TweenSpeed = v end })
 sTune:Slider({ Title = "Farm Hover Y Offset", Min = 10, Max = 28, Step = 1, Value = 12, Callback = function(v) Config.FarmYOffset = v end })
 sTune:Segmented({ Title = "Team", Values = { "Pirates", "Marines" }, Value = "Pirates", Callback = function(v) Config.TeamChoice = v H.CommF("SetTeam", v) end })
 sTune:Button({ Title = "Rejoin Current Server", Callback = function() pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, game.JobId, LocalPlayer) end })
@@ -1243,7 +1263,7 @@ sUi:Button({ Title = "Unload VXNQR HUB", Callback = function() Window:Destroy() 
 -- BACKGROUND LOOPS (Zero-Lag)
 -- ========================
 
--- Smooth Heartbeat Mover + Hover Stabilizer
+-- Smooth Heartbeat Mover + Hover Stabilizer (velocity-matched to prevent rubberbanding)
 table.insert(State.Connections, RunService.Heartbeat:Connect(function(dt)
     if not State.Running then return end
     local _, hrp, hum = H.GetChar()
@@ -1252,21 +1272,35 @@ table.insert(State.Connections, RunService.Heartbeat:Connect(function(dt)
     local delta = State.MoveTarget - hrp.Position
     local dist = delta.Magnitude
 
-    hrp.AssemblyLinearVelocity = Vector3.zero
     hrp.AssemblyAngularVelocity = Vector3.zero
     if hum then hum.Sit = false end
     H.SetHover(true)
 
-    if dist > 3.5 then
-        local spd = math.clamp(Config.TweenSpeed, 120, 350)
+    if dist > 3.0 then
+        local spd = math.clamp(Config.TweenSpeed, 100, 220)
+        local dir = delta.Unit
         local step = math.min(dist, spd * stepDt)
-        hrp.CFrame = CFrame.new(hrp.Position + delta.Unit * step)
-    elseif dist > 1.8 then
+        hrp.AssemblyLinearVelocity = dir * spd
+        if State.HoverBV and State.HoverBV.Parent == hrp then
+            State.HoverBV.Velocity = dir * spd
+        end
+        hrp.CFrame = CFrame.new(hrp.Position + dir * step)
+    elseif dist > 0.6 then
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        if State.HoverBV and State.HoverBV.Parent == hrp then
+            State.HoverBV.Velocity = Vector3.zero
+        end
         hrp.CFrame = CFrame.new(State.MoveTarget)
-    elseif State.ManualMoveUntil > 0 and os.clock() > State.ManualMoveUntil then
-        State.MoveTarget = nil
-        State.ManualMoveUntil = 0
-        H.SetHover(false)
+    else
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        if State.HoverBV and State.HoverBV.Parent == hrp then
+            State.HoverBV.Velocity = Vector3.zero
+        end
+        if State.ManualMoveUntil > 0 and os.clock() > State.ManualMoveUntil then
+            State.MoveTarget = nil
+            State.ManualMoveUntil = 0
+            H.SetHover(false)
+        end
     end
 end))
 
@@ -1324,11 +1358,14 @@ table.insert(State.Connections, RunService.Stepped:Connect(function()
         State.WaterPad.Position = Vector3.new(hrp.Position.X, -2, hrp.Position.Z)
     end
 
-    if Config.Fullbright then
-        Lighting.Brightness = 2.5
-        Lighting.Ambient = Color3.fromRGB(190, 190, 190)
+    if os.clock() - (State.LastLightTick or 0) > 1.5 then
+        State.LastLightTick = os.clock()
+        if Config.Fullbright then
+            Lighting.Brightness = 2.5
+            Lighting.Ambient = Color3.fromRGB(190, 190, 190)
+        end
+        if Config.NoFog then Lighting.FogEnd = 1e6 end
     end
-    if Config.NoFog then Lighting.FogEnd = 1e6 end
 end))
 
 -- Anti-AFK
@@ -1356,11 +1393,13 @@ task.spawn(function()
         end
 
         if isBoss then
-            -- Bosses have lethal melee/AoE skills; hover at verified 18y + circular dodge orbit
-            local ang = os.clock() * 3.2
-            local dodgeOffset = Vector3.new(math.cos(ang) * 4, Config.BossYOffset, math.sin(ang) * 4)
-            H.MoveTo(CFrame.new(mHrp.Position + dodgeOffset, mHrp.Position))
+            -- Hold steady above boss (updating only when boss moves > 6 studs) to avoid rubberband & disengage
+            if not State.BossAnchor or (mHrp.Position - State.BossAnchor).Magnitude > 6 then
+                State.BossAnchor = mHrp.Position
+            end
+            H.MoveTo(CFrame.new(State.BossAnchor + Vector3.new(0, Config.BossYOffset, 0)))
         else
+            State.BossAnchor = nil
             H.BringMobs(State.BringAnchor, mobName)
             local hoverY = math.min(Config.FarmYOffset, 14)
             local lookAnchor = State.BringAnchor
@@ -1837,12 +1876,46 @@ task.spawn(function()
     hlFolder.Name = "VXNQR_BF_HL"
     hlFolder.Parent = hlParent
 
+    local espCache = {}
+    local espGen = 0
+
     local function clearEsp()
+        for k, entry in pairs(espCache) do
+            if entry.bb then pcall(function() entry.bb:Destroy() end) end
+            if entry.hl then pcall(function() entry.hl:Destroy() end) end
+            espCache[k] = nil
+        end
         for _, c in ipairs(folder:GetChildren()) do c:Destroy() end
         for _, c in ipairs(hlFolder:GetChildren()) do c:Destroy() end
     end
 
     local function makeTag(adornee, text, col, targetModel, hlCountRef)
+        local key = targetModel or adornee
+        local entry = espCache[key]
+        if entry and entry.bb and entry.bb.Parent then
+            entry.gen = espGen
+            entry.bb.Adornee = adornee
+            entry.lbl.Text = text
+            entry.lbl.TextColor3 = col
+            if entry.hl and entry.hl.Parent then
+                if hlCountRef then hlCountRef.n += 1 end
+                entry.hl.FillColor = col
+                entry.hl.OutlineColor = col
+            elseif targetModel and hlCountRef and hlCountRef.n < 24 then
+                hlCountRef.n += 1
+                local hl = Instance.new("Highlight")
+                hl.Adornee = targetModel
+                hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                hl.FillColor = col
+                hl.FillTransparency = 0.72
+                hl.OutlineColor = col
+                hl.OutlineTransparency = 0
+                hl.Parent = hlFolder
+                entry.hl = hl
+            end
+            return
+        end
+
         local bb = Instance.new("BillboardGui")
         bb.Adornee = adornee
         bb.Size = UDim2.fromOffset(220, 32)
@@ -1862,9 +1935,10 @@ task.spawn(function()
         lbl.Text = text
         lbl.Parent = bb
 
+        local hl = nil
         if targetModel and hlCountRef and hlCountRef.n < 24 then
             hlCountRef.n += 1
-            local hl = Instance.new("Highlight")
+            hl = Instance.new("Highlight")
             hl.Adornee = targetModel
             hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
             hl.FillColor = col
@@ -1873,10 +1947,11 @@ task.spawn(function()
             hl.OutlineTransparency = 0
             hl.Parent = hlFolder
         end
+        espCache[key] = { bb = bb, lbl = lbl, hl = hl, gen = espGen }
     end
 
     while State.Running do
-        task.wait(0.85)
+        task.wait(1.3)
         local anyEsp = Config.FruitESP or Config.ChestESP or Config.PlayerESP
             or Config.MobESP or Config.BossESP or Config.IslandESP
             or Config.MirageESP or Config.FlowerESP
@@ -1889,9 +1964,9 @@ task.spawn(function()
             continue
         end
         State.HadAnyEsp = true
-        clearEsp()
         local _, hrp = H.GetChar()
         if not hrp then continue end
+        espGen += 1
         local hlCount = { n = 0 }
 
         if Config.FruitESP then
@@ -1970,8 +2045,20 @@ task.spawn(function()
                 end
             end
         end
+
+        for k, entry in pairs(espCache) do
+            if entry.gen ~= espGen then
+                if entry.bb then pcall(function() entry.bb:Destroy() end) end
+                if entry.hl then pcall(function() entry.hl:Destroy() end) end
+                espCache[k] = nil
+            end
+        end
     end
 end)
+
+State.HlFolder = (type(gethui) == "function" and gethui():FindFirstChild("VXNQR_BF_HL"))
+    or (game:GetService("CoreGui"):FindFirstChild("VXNQR_BF_HL"))
+    or Workspace:FindFirstChild("VXNQR_BF_HL")
 
 Window:OnUnload(function()
     State.Running = false
@@ -1980,10 +2067,17 @@ Window:OnUnload(function()
     if State.WaterPad then pcall(function() State.WaterPad:Destroy() end) end
     for _, c in ipairs(State.Connections) do pcall(function() c:Disconnect() end) end
     if State.EspFolder then pcall(function() State.EspFolder:Destroy() end) end
+    if State.HlFolder then pcall(function() State.HlFolder:Destroy() end) end
     Lighting.FogEnd = State.SavedFogEnd
     Lighting.Brightness = State.SavedBrightness
     Lighting.Ambient = State.SavedAmbient
 end)
+
+if type(getgenv) == "function" then
+    getgenv().VXNQR_BF_STOP = function()
+        pcall(function() Window:Destroy() end)
+    end
+end
 
 Window:Notify({
     Title = "VXNQR HUB  |  Blox Fruits",
