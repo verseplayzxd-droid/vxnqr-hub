@@ -209,6 +209,7 @@ local State = {
     LastSimRad = 0,
     LastLightTick = 0,
     BossAnchor = nil,
+    BusyGacha = false,
     LastGacha = 0,
     LastStore = 0,
     LastRaidAct = 0,
@@ -1079,37 +1080,63 @@ local function getZiolesPosition()
 end
 
 local function rollRandomFruit()
-    local _, hrp = H.GetChar()
-    local zPos = getZiolesPosition()
-    if hrp and zPos and (hrp.Position - zPos).Magnitude > 14 then
-        local prevTarget = State.MoveTarget
-        H.MoveTo(CFrame.new(zPos + Vector3.new(0, 3, 4)))
-        local deadline = os.clock() + 10
-        while os.clock() < deadline and hrp.Parent and (hrp.Position - zPos).Magnitude > 14 do
-            task.wait(0.15)
+    if State.BusyGacha then return false, "Already rolling..." end
+    State.BusyGacha = true
+    local okCall, r1, r2 = pcall(function()
+        local _, hrp = H.GetChar()
+        local zPos = getZiolesPosition()
+        if hrp and zPos then
+            local dist = (hrp.Position - zPos).Magnitude
+            if dist > 12 then
+                local waitSecs = math.max(18, (dist / math.max(120, Config.TweenSpeed)) + 10)
+                State.StatusText = "Flying to Zioles..."
+                H.MoveTo(CFrame.new(zPos + Vector3.new(0, 3, 4)), true)
+                local deadline = os.clock() + waitSecs
+                while State.Running and os.clock() < deadline and hrp.Parent and (hrp.Position - zPos).Magnitude > 12 do
+                    task.wait(0.15)
+                end
+                task.wait(0.55)
+            end
         end
-        task.wait(0.35)
-        State.MoveTarget = prevTarget
-    end
-    local okNet, res = pcall(function()
+
         local net = require(ReplicatedStorage.Modules.Net)
         local rf = net:RemoteFunction("GachaNetworkRF")
-        return rf:InvokeServer({ Context = "Purchase", BoxName = "ZiolesGacha" })
-    end)
-    if okNet and type(res) == "table" then
-        if res.ErrorMessage and res.ErrorMessage ~= "" then
-            return false, res.ErrorMessage
+        local okChk, chk = pcall(rf.InvokeServer, rf, { Context = "Check", BoxName = "ZiolesGacha" })
+        if okChk and type(chk) == "table" and chk.RequirementsMet == false then
+            return false, chk.ErrorMessage or "Requirements not met"
         end
-        return true, res.Fruit or res.Reward or "Rolled!"
-    elseif okNet and res ~= nil then
-        return true, res
-    end
-    return H.CommF("Cousin", "Buy")
+        local okPur, res = pcall(rf.InvokeServer, rf, { Context = "Purchase", BoxName = "ZiolesGacha" })
+        if okPur and type(res) == "table" then
+            if res.ErrorMessage and res.ErrorMessage ~= "" then
+                return false, res.ErrorMessage
+            end
+            return true, res.Fruit or res.Reward or "Rolled fruit!"
+        elseif okPur and res then
+            return true, "Rolled fruit!"
+        end
+        local okC, resC = H.CommF("Cousin", "Buy")
+        if okC and resC ~= nil and resC ~= false then
+            return true, tostring(resC)
+        end
+        return false, (okChk and type(chk) == "table" and chk.ErrorMessage) or "Cooldown / Insufficient Beli / Lv.50 required"
+    end)
+    State.BusyGacha = false
+    H.StopTween()
+    if not okCall then return false, tostring(r1) end
+    return r1, r2
 end
+
 sFruit:Toggle({ Title = "Auto Random Fruit (Gacha)", Value = false, Callback = function(v) Config.AutoRandomFruit = v end })
 sFruit:Button({ Title = "Roll Random Fruit Now", Callback = function()
-    local ok, res = rollRandomFruit()
-    Window:Notify({ Title = "Gacha", Content = ok and tostring(res or "Rolled!") or "Cooldown / Insufficient Beli", Duration = 3 })
+    task.spawn(function()
+        local _, hrp = H.GetChar()
+        local zPos = getZiolesPosition()
+        if hrp and zPos and (hrp.Position - zPos).Magnitude > 14 then
+            Window:Notify({ Title = "Gacha", Content = "Flying to Zioles (keep hub open)...", Duration = 3 })
+        end
+        local ok, res = rollRandomFruit()
+        Window:Notify({ Title = "Gacha", Content = tostring(res or (ok and "Rolled!" or "Failed")), Duration = 5 })
+    end)
 end })
 sFruit:Toggle({ Title = "Auto Collect Dropped Fruits", Value = false, Callback = function(v) Config.AutoCollectFruit = v end })
 sFruit:Toggle({ Title = "Auto Store Fruits", Value = false, Callback = function(v) Config.AutoStoreFruit = v end })
@@ -1120,31 +1147,52 @@ sSniper:Dropdown({ Title = "Snipe Fruit Target", Values = FRUIT_LIST, Value = Co
 sSniper:Toggle({ Title = "Auto Buy Sniped Fruit", Value = false, Callback = function(v) Config.AutoBuyFruit = v end })
 sSniper:Toggle({ Title = "Auto Buy Mirage Fruit", Value = false, Callback = function(v) Config.AutoBuyMirageFruit = v end })
 sSniper:Button({ Title = "Buy Selected Fruit Now", Callback = function()
+    local okS, stock = H.CommF("GetFruits", false)
+    local inStock = false
+    if okS and type(stock) == "table" then
+        for _, f in ipairs(stock) do
+            if type(f) == "table" and f.Name == Config.SnipeFruit and f.OnSale then
+                inStock = true
+                break
+            end
+        end
+    end
+    if not inStock then
+        Window:Notify({ Title = "Dealer", Content = Config.SnipeFruit .. " is not in stock right now.", Duration = 3 })
+        return
+    end
     local ok, res = H.CommF("PurchaseRawFruit", Config.SnipeFruit, false)
-    Window:Notify({ Title = "Dealer", Content = ok and tostring(res or "Checked stock") or "Failed", Duration = 3 })
+    Window:Notify({ Title = "Dealer", Content = ok and tostring(res or "Attempted purchase!") or "Failed (insufficient Beli)", Duration = 3 })
 end })
 sSniper:Button({ Title = "Store All Inventory Fruits", Callback = function()
     local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
     local char = LocalPlayer.Character
+    local stored = 0
     for _, box in ipairs({ bp, char }) do
         if box then
             for _, item in ipairs(box:GetChildren()) do
-                if item:IsA("Tool") and string.find(item.Name, "Fruit") then
-                    H.CommF("StoreFruit", H.GetFruitAttrKey(item), item)
+                if item:IsA("Tool") and (string.find(item.Name, "Fruit") or item:GetAttribute("OriginalName") ~= nil) then
+                    local ok = H.CommF("StoreFruit", H.GetFruitAttrKey(item), item)
+                    if ok then stored += 1 end
                 end
             end
         end
     end
+    Window:Notify({ Title = "Fruits", Content = stored > 0 and ("Stored " .. stored .. " fruit(s)!") or "No physical fruits in inventory.", Duration = 3 })
 end })
 sSniper:Button({ Title = "Check Live Fruit Stock", Callback = function()
-    local ok, res = pcall(function()
-        return require(ReplicatedStorage.Modules.Net):RemoteFunction("RequestFruitStockForecast"):InvokeServer()
-    end)
-    if ok and type(res) == "table" then
-        Window:Notify({ Title = "Fruit Stock", Content = "Synced live shop forecast!", Duration = 3 })
+    local ok, stock = H.CommF("GetFruits", false)
+    if ok and type(stock) == "table" then
+        local onSale = {}
+        for _, f in ipairs(stock) do
+            if type(f) == "table" and f.OnSale then
+                table.insert(onSale, tostring(f.Name) .. " ($" .. H.Fmt(f.Price or 0) .. ")")
+            end
+        end
+        local msg = #onSale > 0 and table.concat(onSale, ", ") or "No fruits on sale"
+        Window:Notify({ Title = "Live Fruit Stock", Content = msg, Duration = 6 })
     else
-        H.CommF("GetFruits")
-        Window:Notify({ Title = "Fruit Stock", Content = "Requested dealer stock", Duration = 3 })
+        Window:Notify({ Title = "Fruit Stock", Content = "Failed to fetch live stock.", Duration = 3 })
     end
 end })
 
@@ -1155,8 +1203,18 @@ local raL, raR = RaidTab:Columns(2)
 local sRaid = raL:Section({ Title = "Dungeon Raids" })
 sRaid:Dropdown({ Title = "Raid Chip", Values = RAID_CHIPS, Value = "Flame", Callback = function(v) Config.RaidChip = v end })
 sRaid:Toggle({ Title = "Auto Buy Raid Chip", Value = false, Callback = function(v) Config.AutoBuyChip = v end })
-sRaid:Button({ Title = "Buy Raid Chip Now", Callback = function() H.CommF("RaidsNpc", "Select", Config.RaidChip) end })
-sRaid:Toggle({ Title = "Auto Start Raid", Value = false, Callback = function(v) Config.AutoStartRaid = v end })
+sRaid:Button({ Title = "Buy Raid Chip Now", Callback = function()
+    if State.Sea < 2 then
+        Window:Notify({ Title = "Raids", Content = "Raids unlock in Second Sea (Lv. 1100+).", Duration = 4 })
+        return
+    end
+    local ok, res = H.CommF("RaidsNpc", "Select", Config.RaidChip)
+    Window:Notify({ Title = "Raids", Content = ok and ("Chip: " .. Config.RaidChip .. " -> " .. tostring(res)) or "Need Beli/Fragments or cooldown", Duration = 4 })
+end })
+sRaid:Toggle({ Title = "Auto Start Raid", Value = false, Callback = function(v)
+    Config.AutoStartRaid = v
+    if v and State.Sea < 2 then Window:Notify({ Title = "Raids", Content = "Raids unlock in Second Sea (Lv. 1100+).", Duration = 4 }) end
+end })
 sRaid:Toggle({ Title = "Raid Kill Aura", Value = false, Callback = function(v) Config.RaidKillAura = v end })
 sRaid:Toggle({ Title = "Auto Next Raid Island", Value = false, Callback = function(v) Config.AutoNextIsland = v end })
 sRaid:Toggle({ Title = "Auto Awaken Fruit", Value = false, Callback = function(v) Config.AutoAwaken = v end })
@@ -1164,8 +1222,17 @@ sRaid:Toggle({ Title = "Auto Awaken Fruit", Value = false, Callback = function(v
 local sV4 = raR:Section({ Title = "Race V4 & Law Raid" })
 sV4:Toggle({ Title = "Auto Law Raid (Order)", Value = false, Callback = function(v) Config.AutoLawRaid = v end })
 sV4:Toggle({ Title = "Auto Race V4 Trial", Value = false, Callback = function(v) Config.AutoTrialV4 = v end })
-sV4:Button({ Title = "Teleport Temple of Time", Callback = function() H.MoveTo(CFrame.new(28286, 14896, 102), true) end })
-sV4:Button({ Title = "Check Race V4 Gear", Callback = function() H.CommF("UpgradeRace", "Check") end })
+sV4:Button({ Title = "Teleport Temple of Time", Callback = function()
+    if State.Sea < 3 then
+        Window:Notify({ Title = "Race V4", Content = "Temple of Time is in Third Sea.", Duration = 3 })
+        return
+    end
+    H.MoveTo(CFrame.new(28286, 14896, 102), true)
+end })
+sV4:Button({ Title = "Check Race V4 Gear", Callback = function()
+    local ok, res = H.CommF("UpgradeRace", "Check")
+    Window:Notify({ Title = "Race V4", Content = ok and tostring(res or "Checked") or "Unavailable", Duration = 3 })
+end })
 
 -- ========================
 -- TAB 8: SHOP & TRAVEL
@@ -1448,6 +1515,7 @@ task.spawn(function()
 
     while State.Running do
         task.wait(0.08)
+        if State.BusyGacha then continue end
         if Config.AutoBuso and LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then
             H.CommF("Buso")
         end
@@ -1597,7 +1665,7 @@ task.spawn(function()
                         local isl = locs:FindFirstChild("Island " .. i)
                         if isl then
                             State.StatusText = "Raid Island " .. i
-                            H.MoveTo((isl:IsA("BasePart") and isl.CFrame or isl:GetPivot()) + Vector3.new(0, 45, 0))
+                            H.MoveTo((isl:IsA("BasePart") and isl.CFrame or isl:GetPivot()) + Vector3.new(0, 18, 0))
                             break
                         end
                     end
@@ -1823,7 +1891,7 @@ task.spawn(function()
             for _, box in ipairs({ bp, char }) do
                 if box then
                     for _, item in ipairs(box:GetChildren()) do
-                        if item:IsA("Tool") and string.find(item.Name, "Fruit") then
+                        if item:IsA("Tool") and (string.find(item.Name, "Fruit") or item:GetAttribute("OriginalName") ~= nil) then
                             H.CommF("StoreFruit", H.GetFruitAttrKey(item), item)
                         end
                     end
@@ -1831,16 +1899,35 @@ task.spawn(function()
             end
         end
 
-        if (Config.AutoBuyChip or Config.AutoStartRaid or Config.AutoAwaken) and (os.clock() - State.LastRaidAct >= 2) then
+        if (Config.AutoBuyChip or Config.AutoStartRaid or Config.AutoAwaken) and State.Sea >= 2 and (os.clock() - State.LastRaidAct >= 2) then
             State.LastRaidAct = os.clock()
             if Config.AutoBuyChip then
                 local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
                 local char = LocalPlayer.Character
-                if not ((bp and bp:FindFirstChild("Microchip")) or (char and char:FindFirstChild("Microchip"))) then
+                local hasChip = false
+                for _, box in ipairs({ bp, char }) do
+                    if box then
+                        for _, t in ipairs(box:GetChildren()) do
+                            if t:IsA("Tool") and string.find(t.Name, "Microchip") then
+                                hasChip = true break
+                            end
+                        end
+                    end
+                end
+                if not hasChip then
                     H.CommF("RaidsNpc", "Select", Config.RaidChip)
                 end
             end
-            if Config.AutoStartRaid then H.CommF("RaidsNpc", "Start") end
+            if Config.AutoStartRaid then
+                H.CommF("RaidsNpc", "Start")
+                local map = Workspace:FindFirstChild("Map")
+                local summon = (map and map:FindFirstChild("CircleIsland") and map.CircleIsland:FindFirstChild("RaidSummon2"))
+                    or (map and map:FindFirstChild("Boat Castle") and map["Boat Castle"]:FindFirstChild("RaidSummon2"))
+                local cd = summon and summon:FindFirstChild("Button") and summon.Button:FindFirstChild("Main") and summon.Button.Main:FindFirstChildOfClass("ClickDetector")
+                if cd and type(fireclickdetector) == "function" then
+                    pcall(fireclickdetector, cd)
+                end
+            end
             if Config.AutoAwaken then H.CommF("Awakener", "Awaken") end
         end
 
