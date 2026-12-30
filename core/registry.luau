@@ -30,6 +30,13 @@ Registry.Games = {
         PlaceIds = { 2753915549, 85211729168715, 4442272183, 7449423635 },
         GameIds = { 994732206 },
     },
+    {
+        Key = "blue_lock_rivals",
+        Name = "Blue Lock: Rivals",
+        File = "games/blue_lock_rivals.luau",
+        PlaceIds = { 18668065416, 115110570222234 },
+        GameIds = { 6325068386 },
+    },
     -- Add future per-game scripts here, e.g.:
     -- {
     --     Key = "rivals",
